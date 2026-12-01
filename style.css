@@ -402,23 +402,6 @@ button.badge { border: 0; cursor: pointer; font-family: inherit; }
 .leaflet-container.route-mode .leaflet-interactive.route-hit { cursor: grab; }
 .leaflet-container.route-mode .leaflet-interactive.route-hit:active { cursor: grabbing; }
 
-/* ---------- Favorites ---------- */
-.favs { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
-.favs-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-.favs-head h3 { flex: 1; margin: 0; font-size: 14px; }
-.favs-head h3 .muted { font-weight: 400; font-size: 12px; }
-.fav { display: flex; align-items: flex-start; gap: 6px; border-radius: 10px; padding: 2px; }
-.fav:hover, .fav.active { background: var(--bg-2); }
-.fav-main {
-  flex: 1; min-width: 0; text-align: left; border: 0; background: none; color: inherit;
-  font: inherit; padding: 6px 8px; cursor: pointer; display: grid; gap: 1px;
-}
-.fav-main b { font-size: 13px; }
-.fav-main .meta { font-size: 11px; color: var(--muted); }
-.fav-main .note { font-size: 12px; color: var(--muted); font-style: italic; }
-.fav-actions { display: flex; gap: 3px; padding: 6px 4px 0 0; opacity: .55; }
-.fav:hover .fav-actions, .fav.active .fav-actions, .fav-actions:focus-within { opacity: 1; }
-
 /* ---------- Modal ---------- */
 #modal-root:empty { display: none; }
 .modal-backdrop { position: fixed; inset: 0; background: rgba(10, 14, 22, .45); z-index: 3000; }

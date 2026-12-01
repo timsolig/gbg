@@ -1,3 +1,4 @@
 scripts/.overpass_cache.json
 __pycache__/
 scripts/.poi_cache.json
+scripts/.green_cache.json

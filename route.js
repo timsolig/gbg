@@ -45,7 +45,6 @@
     profile: "trekking",
     speed: { bike: 18, run: 5.5 },
     wps: [],                   // {ll, label, marker}
-    loadedFav: null,
     routes: [],
     sel: 0,
     reqId: 0,
@@ -233,7 +232,6 @@
   function clearAll() {
     state.wps.forEach((w) => w.marker && map.removeLayer(w.marker));
     state.wps = [emptyWp(), emptyWp()];
-    state.loadedFav = null;
     renderWaypoints();
     state.routes = [];
     state.reqId++;
@@ -566,7 +564,6 @@
   // ---------- Rendering ----------
   function renderRoutes() {
     const has = state.routes.length > 0;
-    if (typeof renderFavorites === "function") renderFavorites();
     $("#route-hint").hidden = has;
     $("#route-detail").hidden = !has;
     const alts = $("#alts");
@@ -867,159 +864,6 @@
     return true;
   }
 
-  // ---------- Favoriter (delas av alla, lagras i GitHub-repot) ----------
-  // Läsning: data/favorites.json på main via GitHub-API (färskast), annars sidans egen kopia.
-  // Ändring: ett förifyllt GitHub-ärende; en GitHub Action validerar och committar.
-  const REPO = (() => {
-    const m = /^([^.]+)\.github\.io$/.exec(location.hostname);
-    const seg = location.pathname.split("/").filter(Boolean)[0];
-    return m && seg ? `${m[1]}/${seg}` : "timsolig/gbg";
-  })();
-  const favState = { list: [], loading: false, error: null, poll: null };
-
-  async function loadFavorites() {
-    favState.loading = true;
-    renderFavorites();
-    const sources = [
-      { url: `https://api.github.com/repos/${REPO}/contents/data/favorites.json?ref=main`, headers: { Accept: "application/vnd.github.raw+json" } },
-      { url: `data/favorites.json?t=${Date.now()}`, headers: {} },
-    ];
-    favState.error = null;
-    for (const s of sources) {
-      try {
-        const r = await fetch(s.url, { headers: s.headers, cache: "no-store" });
-        if (!r.ok) throw new Error(r.status);
-        const j = await r.json();
-        favState.list = Array.isArray(j.favorites) ? j.favorites : [];
-        favState.loading = false;
-        renderFavorites();
-        return;
-      } catch (e) { favState.error = e; }
-    }
-    favState.loading = false;
-    renderFavorites();
-  }
-
-  function renderFavorites() {
-    const el = $("#fav-list");
-    $("#fav-save").disabled = !state.routes.length;
-    if (favState.loading && !favState.list.length) { el.innerHTML = `<p class="hint">Laddar favoriter…</p>`; return; }
-    if (!favState.list.length) {
-      el.innerHTML = `<p class="hint">${favState.error ? "Kunde inte ladda favoriterna." : "Inga favoriter ännu. Planera en rutt och klicka ☆ Spara."}</p>`;
-      return;
-    }
-    const sorted = [...favState.list].sort((a, b) => a.name.localeCompare(b.name, "sv"));
-    el.innerHTML = sorted.map((f) => {
-      const s = f.stats || {};
-      const meta = [
-        f.activity === "run" ? "🏃" : "🚲",
-        s.dist ? fmtKm(s.dist) : null,
-        s.signals != null ? `${s.signals} ljus` : null,
-        s.up != null ? `↑ ${Math.round(s.up)} m` : null,
-        `${f.points.length - 2 > 0 ? f.points.length - 2 + " stopp · " : ""}av ${esc(f.updated_by || f.created_by || "?")}`,
-      ].filter(Boolean).join(" · ");
-      return `<div class="fav${state.loadedFav === f.id ? " active" : ""}" data-id="${esc(f.id)}">
-        <button class="fav-main" data-act="load" title="Visa rutten">
-          <b>${esc(f.name)}</b><span class="meta">${meta}</span>
-          ${f.note ? `<span class="note">${esc(f.note)}</span>` : ""}
-        </button>
-        <div class="fav-actions">
-          <button class="icon-btn small" data-act="edit" title="Byt namn / anteckning" aria-label="Redigera">✎</button>
-          <button class="icon-btn small" data-act="replace" title="Ersätt med rutten som visas nu" aria-label="Ersätt rutt" ${state.routes.length ? "" : "disabled"}>⟳</button>
-          <button class="icon-btn small" data-act="delete" title="Ta bort" aria-label="Ta bort">🗑</button>
-        </div>
-      </div>`;
-    }).join("");
-    el.querySelectorAll(".fav").forEach((row) => {
-      const f = favState.list.find((x) => x.id === row.dataset.id);
-      row.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => favAction(b.dataset.act, f)));
-    });
-  }
-
-  function currentFavorite(base = {}) {
-    const r = state.routes[state.sel];
-    return {
-      name: base.name || "",
-      note: base.note || "",
-      activity: state.activity,
-      profile: state.profile,
-      points: filled().map((w) => [+w.ll.lat.toFixed(6), +w.ll.lng.toFixed(6)]),
-      stats: r ? {
-        dist: Math.round(r.length), up: Math.round(r.up), down: Math.round(r.down),
-        signals: r.signals.length, time: Math.round(movingSeconds(r) + signalSeconds(r)),
-      } : {},
-    };
-  }
-
-  function openIssue(title, payload) {
-    const body = [
-      "<!-- Skapat från kartsidan. Klicka på \"Submit new issue\" så sparas ändringen automatiskt och ärendet stängs. Ändra inte JSON-blocket. -->",
-      "Ändring av en favoritrutt från kartsidan. Klicka **Submit new issue** för att spara.",
-      "",
-      "```json",
-      JSON.stringify(payload),
-      "```",
-    ].join("\n");
-    const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent("[favorit] " + title)}&body=${encodeURIComponent(body)}`;
-    window.open(url, "_blank", "noopener");
-    window.gbg.toast("Ett GitHub-ärende öppnades i en ny flik. Skicka det (Submit new issue) – ändringen syns här inom ungefär en minut.", 9000);
-    // Kolla efter ändringen en stund framöver
-    clearInterval(favState.poll);
-    let n = 0;
-    favState.poll = setInterval(() => { loadFavorites(); if (++n >= 12) clearInterval(favState.poll); }, 20000);
-  }
-
-  function favAction(act, f) {
-    if (act === "load") {
-      state.activity = f.activity;
-      state.profile = f.profile;
-      state.loadedFav = f.id;
-      renderOptions();
-      setWaypoints(f.points);
-      route();
-      renderFavorites();
-    } else if (act === "edit") {
-      favForm({ title: "Redigera favorit", name: f.name, note: f.note, submit: "Spara ändring" }, (v) =>
-        openIssue(`Ändra: ${v.name}`, { op: "update", id: f.id, favorite: { ...f, name: v.name, note: v.note } }));
-    } else if (act === "replace") {
-      if (!confirm(`Ersätt rutten i "${f.name}" med rutten som visas nu?`)) return;
-      openIssue(`Uppdatera rutt: ${f.name}`, { op: "update", id: f.id, favorite: currentFavorite(f) });
-    } else if (act === "delete") {
-      if (!confirm(`Ta bort favoriten "${f.name}" för alla?`)) return;
-      openIssue(`Ta bort: ${f.name}`, { op: "delete", id: f.id });
-    }
-  }
-
-  function favForm(opts, onSubmit) {
-    window.gbg.modal({
-      title: opts.title,
-      html: `<form class="form" id="fav-form">
-          <label>Namn<input name="name" required maxlength="80" value="${esc(opts.name || "")}" placeholder="t.ex. Hem → jobbet via Slottsskogen"></label>
-          <label>Anteckning (valfri)<textarea name="note" maxlength="500" rows="3" placeholder="t.ex. Lugnast på morgonen">${esc(opts.note || "")}</textarea></label>
-          <p class="hint">Favoriter är gemensamma för alla. Att spara kräver ett (gratis) GitHub-konto: ett förifyllt ärende öppnas, och när du skickar det sparas ändringen automatiskt.</p>
-          <div class="form-actions"><button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn primary">${esc(opts.submit)}</button></div>
-        </form>`,
-      onOpen(root, close) {
-        const form = root.querySelector("#fav-form");
-        form.name.focus();
-        form.addEventListener("submit", (e) => {
-          e.preventDefault();
-          const name = form.name.value.trim();
-          if (!name) return;
-          close();
-          onSubmit({ name, note: form.note.value.trim() });
-        });
-      },
-    });
-  }
-
-  $("#fav-save").addEventListener("click", () => {
-    if (!state.routes.length) return;
-    favForm({ title: "Spara som favorit", submit: "Spara" }, (v) =>
-      openIssue(`Spara: ${v.name}`, { op: "add", favorite: currentFavorite(v) }));
-  });
-  $("#fav-refresh").addEventListener("click", loadFavorites);
-
   window.gbg.route = {
     getStart: () => (state.wps[0].ll ? { latlng: state.wps[0].ll, label: state.wps[0].label } : null),
   };
@@ -1027,5 +871,4 @@
   renderOptions();
   renderWaypoints();
   if (!readHash()) renderRoutes();
-  loadFavorites();
 })();

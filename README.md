@@ -8,19 +8,11 @@ En sida för att utvärdera olika aspekter av var man väljer att bosätta sig i
   - antal trafikljus/rödljus längs rutten (korsningar och signalreglerade övergångsställen),
   - tidsuppskattning med din egen fart/ditt tempo, inklusive stigning och förväntad väntan vid rödljus.
 
-  - flera stopp, och möjlighet att dra i rutten för att ändra den,
-  - gemensamma favoriter (se nedan).
+  - flera stopp, och möjlighet att dra i rutten för att ändra den.
 
   Rutter och höjddata kommer från [BRouter](https://brouter.de), adressök från Nominatim. Rutten sparas i URL:en så att den går att dela.
 
 - **Service** – lager med mataffärer, restauranger, förskolor, skolor, vård, apotek, träning, lekplatser m.m.
-
-## Favoriter
-
-Favoritrutter är gemensamma och lagras i `data/favorites.json`. Sidan öppnar ett förifyllt
-GitHub-ärende med titeln `[favorit] …`; arbetsflödet `.github/workflows/favorites.yml`
-validerar det (`scripts/apply_favorite.py`), committar ändringen till `main` och stänger ärendet.
-Alla med ett GitHub-konto kan alltså lägga till, ändra och ta bort favoriter, och historiken finns i git.
 
 ## Kartdata
 

@@ -59,7 +59,47 @@ def matches(tags, flt):
     return True
 
 
+GREEN_OUT = os.path.join(ROOT, "data", "green.json")
+GREEN_QUERY = (
+    "[out:json][timeout:300];("
+    f'way["leisure"~"^(park|nature_reserve|recreation_ground)$"]({BBOX});'
+    f'relation["leisure"~"^(park|nature_reserve)$"]({BBOX});'
+    f'way["landuse"~"^(forest|recreation_ground|meadow)$"]({BBOX});'
+    f'relation["landuse"="forest"]({BBOX});'
+    f'way["natural"="wood"]({BBOX});'
+    f'relation["natural"="wood"]({BBOX});'
+    ");out tags bb;"
+)
+
+
+def fetch_green():
+    """Parker och natur som [lat, lon, ungefärlig yta m², namn, typ]. Ytan uppskattas
+    från omslutande rektangel (×0,6) – tillräckligt för att jämföra områden."""
+    import math
+    data = query(GREEN_QUERY, cache=os.path.join(ROOT, "scripts", ".green_cache.json"))
+    out = []
+    for e in data["elements"]:
+        b = e.get("bounds")
+        if not b:
+            continue
+        lat = (b["minlat"] + b["maxlat"]) / 2
+        lon = (b["minlon"] + b["maxlon"]) / 2
+        h = (b["maxlat"] - b["minlat"]) * 111320
+        w = (b["maxlon"] - b["minlon"]) * 111320 * math.cos(math.radians(lat))
+        area = h * w * 0.6
+        if area < 5000:
+            continue
+        t = e.get("tags", {})
+        kind = t.get("leisure") or t.get("landuse") or t.get("natural") or ""
+        out.append([round(lat, 5), round(lon, 5), int(area), t.get("name", "")[:60], kind])
+    out.sort(key=lambda x: -x[2])
+    with open(GREEN_OUT, "w") as f:
+        json.dump({"generated": time.strftime("%Y-%m-%d"), "items": out}, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"{len(out)} grönområden")
+
+
 def main():
+    fetch_green()
     data = query(build_query(), cache=os.path.join(ROOT, "scripts", ".poi_cache.json"))
     items = []
     seen = set()

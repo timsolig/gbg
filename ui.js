@@ -66,7 +66,6 @@
       <li><b>Dra i rutten</b> för att få den att gå en annan väg, och dra i markörerna för att flytta dem.</li>
       <li>Du får upp till tre alternativ med tid, distans, stigning och <b>antal trafikljus</b>. Höjdprofilen är färgad efter lutning – hovra i den för att se var i kartan du är.</li>
       <li>Ange din egen fart eller ditt löptempo; tiden räknar med backar och en uppskattad väntan vid rödljus.</li>
-      <li><b>☆ Spara</b> gör rutten till en <b>gemensam favorit</b> som alla kan se, redigera och ta bort. Det kräver ett gratis GitHub-konto: ett förifyllt ärende öppnas, och när du skickar det sparas ändringen automatiskt inom ungefär en minut.</li>
       <li>Adressen i webbläsaren uppdateras med rutten, så du kan dela länken direkt.</li>
     </ul>
 
