@@ -8,18 +8,16 @@ Data © OpenStreetMap-bidragsgivare, ODbL.
 import json
 import math
 import os
-import ssl
 import sys
 import time
-import urllib.parse
-import urllib.request
 from collections import defaultdict
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from overpass import query  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "data")
 CACHE = os.path.join(ROOT, "scripts", ".overpass_cache.json")
-
-ENDPOINT = "https://overpass-api.de/api/interpreter"
 
 # Område där en linje måste ha minst en del för att tas med (Göteborg + närområde)
 QUERY_BBOX = (57.60, 11.75, 57.82, 12.15)  # syd, väst, nord, öst
@@ -38,28 +36,7 @@ node(r.r)->.n;
 
 
 def fetch():
-    if os.path.exists(CACHE) and "--refresh" not in sys.argv:
-        with open(CACHE) as f:
-            return json.load(f)
-    ctx = ssl.create_default_context()
-    ca = "/root/.ccr/ca-bundle.crt"
-    if os.path.exists(ca):
-        ctx.load_verify_locations(ca)
-    body = urllib.parse.urlencode({"data": QUERY}).encode()
-    for attempt in range(4):
-        try:
-            req = urllib.request.Request(
-                ENDPOINT, data=body, headers={"User-Agent": "gbg-transit-map/1.0"}
-            )
-            with urllib.request.urlopen(req, context=ctx, timeout=400) as r:
-                data = json.load(r)
-            with open(CACHE, "w") as f:
-                json.dump(data, f)
-            return data
-        except Exception as e:  # noqa: BLE001
-            print(f"Försök {attempt + 1} misslyckades: {e}", file=sys.stderr)
-            time.sleep(10 * (attempt + 1))
-    sys.exit("Kunde inte hämta data från Overpass")
+    return query(QUERY, cache=CACHE)
 
 
 def in_bbox(lat, lon, b):

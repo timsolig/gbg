@@ -1,0 +1,46 @@
+# Hämtar kollektivtrafik och service från OpenStreetMap varje måndag
+# (och vid manuell körning) och committar resultatet till main.
+name: Uppdatera kartdata
+
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - scripts/fetch_transit.py
+      - scripts/fetch_poi.py
+      - scripts/overpass.py
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data
+  cancel-in-progress: true
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Kollektivtrafik
+        run: python3 scripts/fetch_transit.py --refresh
+      - name: Service
+        run: python3 scripts/fetch_poi.py --refresh
+      - name: Committa
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/lines.geojson data/stops.geojson data/poi.json
+          if git diff --cached --quiet; then echo "Ingen ändring"; exit 0; fi
+          git commit -m "Uppdatera kartdata från OpenStreetMap"
+          for i in 1 2 3 4; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main
+          done
+          exit 1
