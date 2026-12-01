@@ -13,6 +13,7 @@ En sida för att utvärdera olika aspekter av var man väljer att bosätta sig i
   Rutter och höjddata kommer från [BRouter](https://brouter.de), adressök från Nominatim. Rutten sparas i URL:en så att den går att dela.
 
 - **Område** – vardagsbetyg för en adress (kollektivtrafik, service, restauranger, grönska), närmaste service och en restidskarta för cykel/gång ([Valhalla](https://valhalla1.openstreetmap.de), FOSSGIS).
+- **Utsatta områden** – lager och delbetyg "Trygghet" från [Polisens lägesbild](https://polisen.se/om-polisen/polisens-arbete/utsatta-omraden/) (`scripts/fetch_uso.py`, körs när polisen publicerar en ny lägesbild).
 - **Backighet** – lager som färgar lutningen, beräknat i webbläsaren från [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
 - **Service** – lager med mataffärer, restauranger, förskolor, skolor, vård, apotek, träning, lekplatser m.m.
 

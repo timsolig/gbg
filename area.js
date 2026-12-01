@@ -49,7 +49,8 @@
   async function profile(ll) {
     const [poi, gr] = await Promise.all([window.gbg.poi.load().catch(() => null), loadGreen()]);
     const lat = ll.lat, lon = ll.lng;
-    const P = { poi: null, transit: null, green: null };
+    const P = { poi: null, transit: null, green: null, uso: null };
+    P.uso = await window.gbg.uso?.lookup(ll).catch(() => null);
 
     if (poi) {
       const cats = poi.categories.map((c) => ({ ...c, n500: 0, n1000: 0, nearest: null }));
@@ -118,6 +119,22 @@
       S.push({ id: "green", name: "Grönska", icon: "🌳", v,
         why: `${(g.area1k / 10000).toFixed(0)} ha park/natur inom 1 km${g.nearestBig ? ` · ${g.nearestBig.name ? esc(g.nearestBig.name) + " " : "större grönområde "}${fmtM(g.nearestBig.d)}` : ""}` });
     }
+    if (P.uso) {
+      const { inside, nearest } = P.uso;
+      let v, why;
+      if (inside) {
+        const sv = inside.category.startsWith("Särskilt");
+        v = sv ? 0.15 : 0.35;
+        why = `Ligger i ${esc(inside.name)} – ${esc(inside.category.toLowerCase())}`;
+      } else if (nearest && nearest.d < 3000) {
+        v = 0.6 + 0.4 * clamp01(nearest.d / 1500);
+        why = `${fmtM(nearest.d)} till ${esc(nearest.name)} (${esc(nearest.category.toLowerCase())})`;
+      } else {
+        v = 1;
+        why = "Inget utsatt område inom 3 km";
+      }
+      S.push({ id: "safety", name: "Trygghet", icon: "🛡️", v, why: why + ` · <a href="#" data-show-uso>visa på kartan</a>` });
+    }
     return S;
   }
 
@@ -136,7 +153,7 @@
     const grade = (v) => (v * 10).toFixed(1).replace(".", ",");
     let html = `<div class="score-head">
         <div class="score-big" style="--p:${total}"><b>${grade(total)}</b><span>av 10</span></div>
-        <div><h3>Vardagsbetyg</h3><p class="muted small">Sammanvägt av närhet till kollektivtrafik, service, restauranger och grönska (fågelvägen).</p></div>
+        <div><h3>Vardagsbetyg</h3><p class="muted small">Sammanvägt av närhet till kollektivtrafik, service, restauranger, grönska och polisens lägesbild över utsatta områden (fågelvägen).</p></div>
       </div>
       <div class="score-bars">${S.map((s) => `<div class="sb">
           <div class="sb-top"><span>${s.icon} ${s.name}</span><b>${grade(s.v)}</b></div>
@@ -163,6 +180,10 @@
       html += `<p class="hint">Servicedata saknas.</p>`;
     }
     el.innerHTML = html;
+    el.querySelector("[data-show-uso]")?.addEventListener("click", (e) => {
+      e.preventDefault();
+      if (!map.hasLayer(window.gbg.uso.layer)) map.addLayer(window.gbg.uso.layer); // kontrollen skickar overlayadd
+    });
     el.querySelectorAll("[data-line]").forEach((b) => b.addEventListener("click", () => {
       const item = T.line(b.dataset.line);
       if (item) { document.querySelector('.tab[data-tab="transit"]').click(); T.selectLine(item); }

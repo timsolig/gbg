@@ -73,6 +73,7 @@
     <ul>
       <li>Sök en adress eller klicka i kartan för ett <b>vardagsbetyg</b> (kollektivtrafik, service, restauranger, grönska) och avstånd till närmaste förskola, skola, mataffär m.m.</li>
       <li><b>Restidskartan</b> visar hur långt du når på t.ex. 10, 20 och 30 minuter med cykel eller till fots – härifrån, eller varifrån man når hit.</li>
+      <li>Delbetyget <b>Trygghet</b> bygger på Polisens lägesbild över utsatta och särskilt utsatta områden (områdesnivå). Lagret <b>🚨 Utsatta områden</b> i lagerväljaren visar gränserna.</li>
       <li>Den plats du väljer följer med mellan flikarna.</li>
     </ul>
 
