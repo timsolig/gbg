@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Bo i Göteborg</title>
-  <meta name="description" content="Utvärdera var i Göteborg du vill bo – börjar med kollektivtrafiken.">
+  <meta name="description" content="Utvärdera var i Göteborg du vill bo – kollektivtrafik och cykel-/löprutter.">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -15,28 +15,92 @@
     <button id="panel-handle" class="panel-handle" aria-label="Visa/dölj panel"><span></span></button>
     <header class="panel-head">
       <h1>Bo i Göteborg</h1>
-      <p class="sub">Kollektivtrafik</p>
     </header>
 
-    <div class="modes" id="modes" role="group" aria-label="Trafikslag"></div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" class="tab" data-tab="transit" aria-selected="true">Kollektivtrafik</button>
+      <button role="tab" class="tab" data-tab="route" aria-selected="false">Cykel- &amp; löprutt</button>
+    </nav>
 
-    <div class="search">
-      <input id="search" type="search" placeholder="Sök linje eller hållplats…" autocomplete="off">
-    </div>
+    <!-- ===== Kollektivtrafik ===== -->
+    <section id="tab-transit" class="tab-body" role="tabpanel">
+      <div class="modes" id="modes" role="group" aria-label="Trafikslag"></div>
+      <div class="search">
+        <input id="search" type="search" placeholder="Sök linje eller hållplats…" autocomplete="off">
+      </div>
+      <section id="detail" class="detail" hidden></section>
+      <div id="list" class="list" role="list"></div>
+      <footer class="panel-foot">
+        <label class="toggle"><input type="checkbox" id="show-stops" checked> Visa hållplatser</label>
+        <span class="attrib">Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>
+      </footer>
+    </section>
 
-    <section id="detail" class="detail" hidden></section>
+    <!-- ===== Ruttplanering ===== -->
+    <section id="tab-route" class="tab-body" role="tabpanel" hidden>
+      <div class="route-scroll">
+        <div class="seg" id="activity" role="group" aria-label="Aktivitet">
+          <button data-activity="bike" aria-pressed="true">🚲 Cykel</button>
+          <button data-activity="run" aria-pressed="false">🏃 Löpning</button>
+        </div>
 
-    <div id="list" class="list" role="list"></div>
+        <div class="waypoints">
+          <div class="wp">
+            <span class="wp-dot a">A</span>
+            <div class="geo"><input id="wp-a" type="search" placeholder="Start – sök eller klicka i kartan" autocomplete="off"><ul class="suggest" hidden></ul></div>
+            <button class="icon-btn" id="locate" title="Min position" aria-label="Använd min position">◎</button>
+          </div>
+          <div class="wp">
+            <span class="wp-dot b">B</span>
+            <div class="geo"><input id="wp-b" type="search" placeholder="Mål – sök eller klicka i kartan" autocomplete="off"><ul class="suggest" hidden></ul></div>
+            <button class="icon-btn" id="swap" title="Vänd riktning" aria-label="Vänd riktning">⇅</button>
+          </div>
+        </div>
 
-    <footer class="panel-foot">
-      <label class="toggle"><input type="checkbox" id="show-stops" checked> Visa hållplatser</label>
-      <span class="attrib">Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>
-    </footer>
+        <div class="opts">
+          <label>Profil
+            <select id="profile"></select>
+          </label>
+          <label><span id="speed-label">Fart</span>
+            <span class="speed"><input id="speed" type="number" step="0.5" min="1"><span id="speed-unit">km/h</span></span>
+          </label>
+        </div>
+
+        <p id="route-hint" class="hint">Klicka i kartan för att sätta <b>start</b> och <b>mål</b>. Dra i markörerna för att justera.</p>
+        <p id="route-status" class="status" hidden></p>
+
+        <div id="alts" class="alts"></div>
+
+        <section id="route-detail" hidden>
+          <div class="stats" id="stats"></div>
+          <div class="chart-wrap">
+            <div class="chart-head">
+              <span>Höjdprofil</span>
+              <label class="toggle small"><input type="checkbox" id="grade-colour" checked> Färga efter lutning</label>
+            </div>
+            <div id="chart" class="chart"></div>
+            <div class="legend">
+              <span><i style="background:var(--g0)"></i>&lt;3 %</span>
+              <span><i style="background:var(--g1)"></i>3–6 %</span>
+              <span><i style="background:var(--g2)"></i>6–10 %</span>
+              <span><i style="background:var(--g3)"></i>&gt;10 %</span>
+              <span><i class="tl-dot"></i>Trafikljus</span>
+            </div>
+          </div>
+          <div id="signals" class="signals"></div>
+        </section>
+      </div>
+      <footer class="panel-foot">
+        <button class="link-btn" id="clear-route">Rensa rutt</button>
+        <span class="attrib">Rutter: <a href="https://brouter.de" target="_blank" rel="noopener">BRouter</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a></span>
+      </footer>
+    </section>
   </aside>
 
   <div id="loading" class="loading">Laddar trafikdata…</div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="app.js"></script>
+  <script src="route.js"></script>
 </body>
 </html>

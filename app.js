@@ -18,6 +18,7 @@
     hovered: [],
     query: "",
     showStops: true,
+    dim: false,           // ruttläge: tona ner kollektivtrafiken
   };
 
   // ---------- Map ----------
@@ -93,11 +94,12 @@
     buildStops(stops.features);
     buildModeChips();
     renderList();
-    updateStopVisibility();
+    restyle();
     $("#loading").hidden = true;
     applyHash();
   }).catch((err) => {
-    $("#loading").textContent = "Kunde inte ladda trafikdata.";
+    $("#loading").textContent = "Kunde inte ladda kollektivtrafikdata.";
+    setTimeout(() => { $("#loading").hidden = true; }, 3500);
     console.error(err);
   });
 
@@ -159,7 +161,7 @@
       const vis = lineVisible(item);
       if (!vis) { if (map.hasLayer(item.layer)) map.removeLayer(item.layer); continue; }
       if (!map.hasLayer(item.layer)) item.layer.addTo(map);
-      let opacity = 0.9, weight = cfg.weight;
+      let opacity = state.dim ? 0.22 : 0.9, weight = cfg.weight;
       if (sel) {
         opacity = item === sel ? 1 : 0.12;
         if (item === sel) weight = cfg.weight + 2.5;
@@ -189,7 +191,8 @@
     const sel = state.selected;
     for (const s of state.stops) {
       let show = false;
-      if (sel) show = s.p.lines.includes(sel.id) && z >= 11;
+      if (state.dim) show = false;
+      else if (sel) show = s.p.lines.includes(sel.id) && z >= 11;
       else if (state.showStops) {
         const anyMode = s.p.lines.some((id) => state.enabled.has(state.byId.get(id).mode));
         show = anyMode && (z >= 14 || (z >= 12 && s.major));
@@ -225,6 +228,7 @@
   }
 
   map.on("mousemove", (e) => {
+    if (state.dim) return;
     lastEvt = e;
     if (rafPending) return;
     rafPending = true;
@@ -259,6 +263,7 @@
   }
 
   map.on("click", (e) => {
+    if (state.dim) return;
     const hits = linesAt(e.latlng);
     if (hits.length === 1) select(hits[0], { fit: false });
     else if (hits.length > 1) {
@@ -420,4 +425,14 @@
     }
   }
   window.addEventListener("hashchange", applyHash);
+
+  // Gränssnitt mot andra moduler (t.ex. ruttplaneraren)
+  window.gbg = {
+    map,
+    setTransitDim(on) {
+      state.dim = on;
+      if (on) { select(null); setHovered([]); }
+      restyle();
+    },
+  };
 })();

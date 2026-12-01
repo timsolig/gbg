@@ -1,7 +1,14 @@
 # Bo i Göteborg
 
 En sida för att utvärdera olika aspekter av var man väljer att bosätta sig i Göteborg.
-Första delen: en interaktiv karta över kollektivtrafiken (spårvagn, buss, båt, tåg).
+- **Kollektivtrafik** – interaktiv karta över spårvagn, buss, båt och tåg.
+- **Cykel- & löprutt** – planera en rutt mellan två valfria platser och få
+  - upp till tre alternativa rutter,
+  - höjdprofil (färgad efter lutning, synkad med kartan),
+  - antal trafikljus/rödljus längs rutten (korsningar och signalreglerade övergångsställen),
+  - tidsuppskattning med din egen fart/ditt tempo, inklusive stigning och förväntad väntan vid rödljus.
+
+  Rutter och höjddata kommer från [BRouter](https://brouter.de), adressök från Nominatim. Rutten sparas i URL:en så att den går att dela.
 
 ## Köra lokalt
 
