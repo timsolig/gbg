@@ -147,16 +147,39 @@
     render("Beräknar gångvägar…");
     drawOrigin();
 
-    const routed = await Promise.all(cand.map(async (c) => {
-      try {
-        const url = `${BROUTER}?lonlats=${origin.lng.toFixed(6)},${origin.lat.toFixed(6)}|${c.s.latlng.lng.toFixed(6)},${c.s.latlng.lat.toFixed(6)}&profile=hiking-beta&alternativeidx=0&format=geojson`;
-        const r = await fetch(url);
-        if (!r.ok) throw new Error(r.status);
-        const f = (await r.json()).features[0];
-        return { ...c, walk: +f.properties["track-length"], up: +f.properties["filtered ascend"] || 0, latlngs: f.geometry.coordinates.map((p) => [p[1], p[0]]) };
-      } catch {
-        // Reserv: fågelvägen × 1,3
-        return { ...c, walk: c.air * 1.3, up: 0, latlngs: [[origin.lat, origin.lng], [c.s.latlng.lat, c.s.latlng.lng]], approx: true };
+    // BRouter hittar ibland ingen väg från exakt den klickade punkten (t.ex. mitt i ett
+    // kvarter eller på en isolerad gångväg) – prova då närliggande startpunkter.
+    const walkRoute = async (from, to) => {
+      const url = `${BROUTER}?lonlats=${from.lng.toFixed(6)},${from.lat.toFixed(6)}|${to.lng.toFixed(6)},${to.lat.toFixed(6)}&profile=hiking-beta&alternativeidx=0&format=geojson`;
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(r.status);
+      return (await r.json()).features[0];
+    };
+    let start = origin;
+    const offsets = [[0, 0]];
+    for (const d of [0.0004, 0.0008]) for (let a = 0; a < 8; a++) offsets.push([d * Math.cos(a * Math.PI / 4), d * 1.85 * Math.sin(a * Math.PI / 4)]);
+    for (const [dy, dx] of offsets) {
+      const trial = L.latLng(origin.lat + dy, origin.lng + dx);
+      try { await walkRoute(trial, cand[0].s.latlng); start = trial; break; } catch { /* nästa */ }
+      if (id !== st.reqId) return;
+    }
+
+    // Högst tre samtidiga anrop mot BRouter
+    const routed = new Array(cand.length);
+    let next = 0;
+    await Promise.all([0, 1, 2].map(async () => {
+      while (next < cand.length) {
+        const k = next++, c = cand[k];
+        try {
+          const f = await walkRoute(start, c.s.latlng);
+          const ll = f.geometry.coordinates.map((p) => [p[1], p[0]]);
+          const extra = start === origin ? 0 : hav(origin, start);
+          if (extra) ll.unshift([origin.lat, origin.lng]);
+          routed[k] = { ...c, walk: +f.properties["track-length"] + extra, up: +f.properties["filtered ascend"] || 0, latlngs: ll };
+        } catch {
+          // Reserv: fågelvägen × 1,3
+          routed[k] = { ...c, walk: c.air * 1.3, up: 0, latlngs: [[origin.lat, origin.lng], [c.s.latlng.lat, c.s.latlng.lng]], approx: true };
+        }
       }
     }));
     if (id !== st.reqId) return;

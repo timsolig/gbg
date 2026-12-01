@@ -7,6 +7,7 @@ Data © OpenStreetMap-bidragsgivare, ODbL.
 """
 import json
 import math
+import re
 import os
 import sys
 import time
@@ -119,6 +120,23 @@ def clip(line):
     return [p for p in parts if len(p) >= 2]
 
 
+EXCLUDE = re.compile(
+    r"stena|\bsj\b|øresund|oresund|vy tog|vy buss|vy express|trafikverket|snälltåget|flixtrain|flixbus|"
+    r"color line|dfds|bus4you|säfflebussen|nettbuss|swebus|norrtåg|mtrx|tågab|kiel|frederikshavn", re.I)
+
+
+def normalise_ref(ref, name, mode):
+    """'Färja 282 Saltholmen–…', '285 Älvsnabben', 'Buss 114 (Ö-Snabben): …' → '282', '285', '114'."""
+    pat = r"(?:(?:Färja|Buss|Spårvagn|Tåg|Linje)\s+)?([A-ZÅÄÖ]{0,3}\d{1,4}[A-Z]?)\b"
+    if ref and ";" not in ref and len(ref) <= 6:
+        return ref.strip()
+    for src in (ref, name):
+        m = re.match(pat, (src or "").strip())
+        if m:
+            return m.group(1)
+    return (ref or name or "?").strip()[:24]
+
+
 def mode_of(tags):
     m = tags.get("route")
     return "tram" if m == "light_rail" else m
@@ -136,9 +154,10 @@ def main():
         t = r.get("tags", {})
         net = (t.get("network", "") + " " + t.get("operator", "")).lower()
         mode = mode_of(t)
-        ref = t.get("ref") or t.get("name", "?")
-        # Behåll Västtrafik + ev. otaggade färjor/pendeltåg i området
-        if "västtrafik" not in net and "vasttrafik" not in net and mode not in ("ferry", "train"):
+        ref = normalise_ref(t.get("ref"), t.get("name", "?"), mode)
+        # Behåll all lokal kollektivtrafik i området (många linjer saknar
+        # network-taggen), men inte fjärrbussar/-tåg, utlandsfärjor och vägfärjor
+        if EXCLUDE.search(net + " " + t.get("name", "").lower()):
             continue
         key = (mode, ref)
         L = lines.setdefault(
