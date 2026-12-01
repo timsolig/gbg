@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Bo i Göteborg</title>
+  <meta name="description" content="Utvärdera var i Göteborg du vill bo – börjar med kollektivtrafiken.">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map" aria-label="Karta över Göteborg"></div>
+
+  <aside id="panel" class="panel">
+    <button id="panel-handle" class="panel-handle" aria-label="Visa/dölj panel"><span></span></button>
+    <header class="panel-head">
+      <h1>Bo i Göteborg</h1>
+      <p class="sub">Kollektivtrafik</p>
+    </header>
+
+    <div class="modes" id="modes" role="group" aria-label="Trafikslag"></div>
+
+    <div class="search">
+      <input id="search" type="search" placeholder="Sök linje eller hållplats…" autocomplete="off">
+    </div>
+
+    <section id="detail" class="detail" hidden></section>
+
+    <div id="list" class="list" role="list"></div>
+
+    <footer class="panel-foot">
+      <label class="toggle"><input type="checkbox" id="show-stops" checked> Visa hållplatser</label>
+      <span class="attrib">Data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>
+    </footer>
+  </aside>
+
+  <div id="loading" class="loading">Laddar trafikdata…</div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
