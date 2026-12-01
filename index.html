@@ -15,6 +15,7 @@
     <button id="panel-handle" class="panel-handle" aria-label="Visa/dölj panel"><span></span></button>
     <header class="panel-head">
       <h1>Bo i Göteborg</h1>
+      <button class="icon-btn help-btn" id="help-btn" title="Hjälp" aria-label="Visa hjälp">?</button>
     </header>
 
     <nav class="tabs" role="tablist">
@@ -44,17 +45,11 @@
           <button data-activity="run" aria-pressed="false">🏃 Löpning</button>
         </div>
 
-        <div class="waypoints">
-          <div class="wp">
-            <span class="wp-dot a">A</span>
-            <div class="geo"><input id="wp-a" type="search" placeholder="Start – sök eller klicka i kartan" autocomplete="off"><ul class="suggest" hidden></ul></div>
-            <button class="icon-btn" id="locate" title="Min position" aria-label="Använd min position">◎</button>
-          </div>
-          <div class="wp">
-            <span class="wp-dot b">B</span>
-            <div class="geo"><input id="wp-b" type="search" placeholder="Mål – sök eller klicka i kartan" autocomplete="off"><ul class="suggest" hidden></ul></div>
-            <button class="icon-btn" id="swap" title="Vänd riktning" aria-label="Vänd riktning">⇅</button>
-          </div>
+        <div id="waypoints" class="waypoints"></div>
+        <div class="wp-actions">
+          <button class="btn ghost small" id="add-stop">＋ Lägg till stopp</button>
+          <button class="btn ghost small" id="swap" title="Vänd ordningen på alla punkter">⇅ Vänd</button>
+          <button class="btn ghost small" id="locate" title="Använd min position som start">◎ Min position</button>
         </div>
 
         <div class="opts">
@@ -66,7 +61,7 @@
           </label>
         </div>
 
-        <p id="route-hint" class="hint">Klicka i kartan för att sätta <b>start</b> och <b>mål</b>. Dra i markörerna för att justera.</p>
+        <p id="route-hint" class="hint">Klicka i kartan för att sätta <b>start</b> och <b>mål</b>. Fler klick lägger till fler stopp. Dra i rutten eller markörerna för att ändra den.</p>
         <p id="route-status" class="status" hidden></p>
 
         <div id="alts" class="alts"></div>
@@ -89,6 +84,15 @@
           </div>
           <div id="signals" class="signals"></div>
         </section>
+
+        <section class="favs">
+          <div class="favs-head">
+            <h3>Favoriter <span class="muted">· delas av alla</span></h3>
+            <button class="icon-btn small" id="fav-refresh" title="Ladda om favoriter" aria-label="Ladda om favoriter">↻</button>
+            <button class="btn primary small" id="fav-save" disabled>☆ Spara</button>
+          </div>
+          <div id="fav-list"></div>
+        </section>
       </div>
       <footer class="panel-foot">
         <button class="link-btn" id="clear-route">Rensa rutt</button>
@@ -98,9 +102,13 @@
   </aside>
 
   <div id="loading" class="loading">Laddar trafikdata…</div>
+  <div id="modal-root"></div>
+  <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="app.js"></script>
+  <script src="ui.js"></script>
+  <script src="poi.js"></script>
   <script src="route.js"></script>
 </body>
 </html>

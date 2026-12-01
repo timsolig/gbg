@@ -35,14 +35,14 @@
   const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
   const osmUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
   const baseLayers = {
-    "Nedtonad": L.tileLayer(osmUrl, { maxZoom: 19, attribution: OSM_ATTR, className: "tiles-muted" }),
     "OpenStreetMap": L.tileLayer(osmUrl, { maxZoom: 19, attribution: OSM_ATTR }),
+    "Nedtonad": L.tileLayer(osmUrl, { maxZoom: 19, attribution: OSM_ATTR, className: "tiles-muted" }),
     "CyclOSM (cykel)": L.tileLayer("https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png", {
       subdomains: "abc", maxZoom: 20,
       attribution: OSM_ATTR + ' · <a href="https://www.cyclosm.org">CyclOSM</a>',
     }),
   };
-  let baseName = "Nedtonad";
+  let baseName = "OpenStreetMap";
   try { if (baseLayers[localStorage.getItem("gbg-base")]) baseName = localStorage.getItem("gbg-base"); } catch { /* ignore */ }
   baseLayers[baseName].addTo(map);
   L.control.layers(baseLayers, null, { position: "topright" }).addTo(map);

@@ -372,3 +372,127 @@ button.badge { border: 0; cursor: pointer; font-family: inherit; }
 }
 .leaflet-control-layers-expanded { padding: 8px 12px; }
 .leaflet-control-layers label { margin: 3px 0; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+  font: inherit; font-weight: 600; font-size: 13px;
+  padding: 8px 14px; border-radius: 9px; cursor: pointer;
+}
+.btn:hover:not(:disabled) { border-color: var(--muted); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
+.btn.ghost { background: transparent; }
+.btn.small { padding: 5px 9px; font-size: 12px; }
+.icon-btn.small { width: 28px; height: 28px; min-width: 28px; font-size: 14px; display: grid; place-items: center; padding: 0; }
+.icon-btn:disabled { opacity: .4; cursor: default; }
+.icon-spacer { width: 28px; min-width: 28px; }
+.muted { color: var(--muted); }
+.small { font-size: 11px; }
+
+.panel-head { display: flex; align-items: center; gap: 8px; }
+.panel-head h1 { flex: 1; }
+.help-btn { border-radius: 50%; font-weight: 700; width: 30px; height: 30px; min-width: 30px; font-size: 14px; }
+
+/* ---------- Waypoints ---------- */
+.wp-dot.via, .pin.via { background: #2f6fdb; }
+.wp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 12px 32px; }
+.leaflet-container.route-mode { cursor: crosshair; }
+.leaflet-container.route-mode .leaflet-interactive.route-hit { cursor: grab; }
+.leaflet-container.route-mode .leaflet-interactive.route-hit:active { cursor: grabbing; }
+
+/* ---------- Favorites ---------- */
+.favs { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 12px; }
+.favs-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.favs-head h3 { flex: 1; margin: 0; font-size: 14px; }
+.favs-head h3 .muted { font-weight: 400; font-size: 12px; }
+.fav { display: flex; align-items: flex-start; gap: 6px; border-radius: 10px; padding: 2px; }
+.fav:hover, .fav.active { background: var(--bg-2); }
+.fav-main {
+  flex: 1; min-width: 0; text-align: left; border: 0; background: none; color: inherit;
+  font: inherit; padding: 6px 8px; cursor: pointer; display: grid; gap: 1px;
+}
+.fav-main b { font-size: 13px; }
+.fav-main .meta { font-size: 11px; color: var(--muted); }
+.fav-main .note { font-size: 12px; color: var(--muted); font-style: italic; }
+.fav-actions { display: flex; gap: 3px; padding: 6px 4px 0 0; opacity: .55; }
+.fav:hover .fav-actions, .fav.active .fav-actions, .fav-actions:focus-within { opacity: 1; }
+
+/* ---------- Modal ---------- */
+#modal-root:empty { display: none; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(10, 14, 22, .45); z-index: 3000; }
+.modal {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
+  display: flex; flex-direction: column;
+  background: var(--bg); color: var(--fg);
+  border-radius: 16px; box-shadow: var(--shadow); z-index: 3001;
+}
+.modal.wide { width: min(620px, calc(100vw - 32px)); }
+.modal-head { display: flex; align-items: center; padding: 16px 20px 6px; }
+.modal-head h2 { flex: 1; margin: 0; font-size: 18px; }
+.modal-x { border: 0; background: none; color: var(--muted); font-size: 26px; line-height: 1; cursor: pointer; }
+.modal-body { padding: 4px 20px 18px; overflow-y: auto; }
+.modal-body h3 { font-size: 14px; margin: 16px 0 4px; }
+.modal-body ul { margin: 0; padding-left: 20px; }
+.modal-body li { margin: 3px 0; }
+.modal-body .lead { margin: 6px 0 0; color: var(--muted); }
+.modal-body a { color: var(--accent); }
+.help-foot {
+  position: sticky; bottom: -18px; background: var(--bg);
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  margin: 16px -20px -18px; padding: 12px 20px; border-top: 1px solid var(--line);
+  border-radius: 0 0 16px 16px;
+}
+.form { display: grid; gap: 12px; }
+.form label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.form input, .form textarea {
+  font: inherit; color: var(--fg); background: var(--bg-2);
+  border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; outline: none; resize: vertical;
+}
+.form input:focus, .form textarea:focus { border-color: var(--accent); }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ---------- Toast ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  max-width: min(520px, calc(100vw - 32px));
+  background: var(--fg); color: var(--bg);
+  padding: 10px 16px; border-radius: 10px; box-shadow: var(--shadow);
+  z-index: 3500; font-size: 13px;
+}
+.toast[hidden] { display: none; }
+
+/* ---------- Service (POI) ---------- */
+.poi-control { position: relative; }
+.poi-toggle {
+  border: 0; background: var(--bg); color: var(--fg);
+  font: inherit; font-weight: 600; font-size: 13px;
+  padding: 7px 11px; border-radius: 10px; box-shadow: var(--shadow); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.poi-badge { background: var(--accent); color: #fff; border-radius: 999px; font-size: 11px; min-width: 18px; padding: 0 5px; text-align: center; }
+.poi-badge[hidden] { display: none; }
+.poi-panel {
+  position: absolute; right: 0; top: calc(100% + 6px);
+  width: 250px; max-height: min(70vh, 520px); overflow-y: auto;
+  background: var(--bg); color: var(--fg);
+  border-radius: 12px; box-shadow: var(--shadow); padding: 10px 12px;
+}
+.poi-panel[hidden] { display: none; }
+.poi-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.poi-head b { flex: 1; }
+.poi-row { display: flex; align-items: center; gap: 7px; padding: 4px 2px; cursor: pointer; font-size: 13px; }
+.poi-row .poi-name { flex: 1; }
+.poi-dot { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 1.5px #fff, 0 0 0 2.5px rgba(0,0,0,.15); }
+.poi-pop h3 { margin: 2px 0 4px; }
+.poi-pop .poi-kind { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--c); }
+.poi-pop div { margin: 2px 0; }
+.poi-pop a { color: var(--accent); }
+
+@media (max-width: 720px) {
+  .modal { top: auto; bottom: 0; transform: translateX(-50%); width: 100vw; max-height: 88vh; border-radius: 18px 18px 0 0; }
+  .modal.wide { width: 100vw; }
+  .toast { bottom: 140px; }
+}

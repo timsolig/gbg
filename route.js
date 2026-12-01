@@ -44,7 +44,8 @@
     activity: "bike",
     profile: "trekking",
     speed: { bike: 18, run: 5.5 },
-    a: null, b: null,          // L.Marker
+    wps: [],                   // {ll, label, marker}
+    loadedFav: null,
     routes: [],
     sel: 0,
     reqId: 0,
@@ -63,10 +64,14 @@
     interactive: false, pane: "routeTop",
   });
 
-  const pinIcon = (k) => L.divIcon({
-    className: "", html: `<div class="pin ${k}"><span>${k.toUpperCase()}</span></div>`,
-    iconSize: [26, 26], iconAnchor: [13, 30],
-  });
+  const pinIcon = (i, n) => {
+    const cls = i === 0 ? "a" : i === n - 1 ? "b" : "via";
+    return L.divIcon({
+      className: "", html: `<div class="pin ${cls}"><span>${letter(i)}</span></div>`,
+      iconSize: [26, 26], iconAnchor: [13, 30],
+    });
+  };
+  const letter = (i) => String.fromCharCode(65 + (i % 26));
 
   // ---------- Tabs ----------
   document.querySelectorAll(".tab").forEach((t) => {
@@ -79,8 +84,8 @@
     state.active = tab === "route";
     window.gbg.setTransitDim(state.active);
     [altGroup, selGroup, signalGroup].forEach((g) => state.active ? g.addTo(map) : map.removeLayer(g));
-    [state.a, state.b].forEach((m) => m && (state.active ? m.addTo(map) : map.removeLayer(m)));
-    map.getContainer().style.cursor = state.active ? "crosshair" : "";
+    state.wps.forEach((w) => w.marker && (state.active ? w.marker.addTo(map) : map.removeLayer(w.marker)));
+    map.getContainer().classList.toggle("route-mode", state.active);
     if (state.active) writeHash(); else if (/rutt=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
   }
 
@@ -111,45 +116,108 @@
   });
   $("#grade-colour").addEventListener("change", (e) => { state.gradeColour = e.target.checked; drawSelected(); });
 
-  // ---------- Waypoints ----------
-  function setPoint(which, latlng, label) {
-    let m = state[which];
-    if (!m) {
-      m = L.marker(latlng, { icon: pinIcon(which), draggable: true, pane: "routeTop", autoPan: true });
-      m.on("dragend", () => { reverse(which); route(); });
-      m.on("click", L.DomEvent.stop);
-      state[which] = m;
-      if (state.active) m.addTo(map);
-    } else {
-      m.setLatLng(latlng);
-    }
-    const inp = $("#wp-" + which);
-    inp.value = label || fmtLatLng(latlng);
-    if (!label) reverse(which);
-  }
+  // ---------- Waypoints (start, valfritt antal stopp, mål) ----------
+  const MAX_WPS = 20;
+  const emptyWp = () => ({ ll: null, label: "", marker: null });
+  state.wps = [emptyWp(), emptyWp()];
+
   const fmtLatLng = (ll) => `${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`;
+  const filled = () => state.wps.filter((w) => w.ll);
+
+  function syncMarkers() {
+    const n = state.wps.length;
+    state.wps.forEach((w, i) => {
+      if (!w.ll) { if (w.marker) { map.removeLayer(w.marker); w.marker = null; } return; }
+      if (!w.marker) {
+        w.marker = L.marker(w.ll, { icon: pinIcon(i, n), draggable: true, pane: "routeTop", autoPan: true });
+        w.marker.on("dragend", () => { w.ll = w.marker.getLatLng(); w.label = ""; setInput(w); reverse(w); route({ fit: false }); });
+        w.marker.on("click", L.DomEvent.stop);
+        if (state.active) w.marker.addTo(map);
+      } else {
+        w.marker.setLatLng(w.ll);
+        w.marker.setIcon(pinIcon(i, n));
+      }
+      w.marker.options.title = `${letter(i)}: ${w.label || fmtLatLng(w.ll)}`;
+    });
+  }
+
+  function setInput(w) {
+    const i = state.wps.indexOf(w);
+    const inp = document.querySelector(`#waypoints input[data-i="${i}"]`);
+    if (inp) inp.value = w.ll ? (w.label || fmtLatLng(w.ll)) : "";
+  }
+
+  function setWp(i, ll, label) {
+    const w = state.wps[i];
+    w.ll = L.latLng(ll);
+    w.label = label || "";
+    syncMarkers();
+    setInput(w);
+    if (!label) reverse(w);
+  }
+
+  function insertWp(i, ll) {
+    if (state.wps.length >= MAX_WPS) return status(`Max ${MAX_WPS} punkter.`, true);
+    const w = emptyWp();
+    state.wps.splice(i, 0, w);
+    renderWaypoints();
+    if (ll) setWp(i, ll);
+    syncMarkers();
+    return w;
+  }
+
+  function removeWp(i) {
+    const w = state.wps[i];
+    if (w.marker) map.removeLayer(w.marker);
+    if (state.wps.length > 2) state.wps.splice(i, 1);
+    else state.wps[i] = emptyWp();
+    renderWaypoints();
+    syncMarkers();
+    route({ fit: false });
+  }
+
+  function renderWaypoints() {
+    const n = state.wps.length;
+    const el = $("#waypoints");
+    el.innerHTML = state.wps.map((w, i) => {
+      const cls = i === 0 ? "a" : i === n - 1 ? "b" : "via";
+      const ph = i === 0 ? "Start – sök eller klicka i kartan" : i === n - 1 ? "Mål – sök eller klicka i kartan" : "Stopp – sök eller klicka i kartan";
+      return `<div class="wp" data-i="${i}">
+        <span class="wp-dot ${cls}">${letter(i)}</span>
+        <div class="geo"><input type="search" data-i="${i}" placeholder="${ph}" autocomplete="off" value="${w.ll ? esc(w.label || fmtLatLng(w.ll)) : ""}"><ul class="suggest" hidden></ul></div>
+        ${n > 2 || w.ll ? `<button class="icon-btn small" data-remove="${i}" title="Ta bort" aria-label="Ta bort punkt ${letter(i)}">×</button>` : `<span class="icon-spacer"></span>`}
+      </div>`;
+    }).join("");
+    el.querySelectorAll("input[data-i]").forEach((inp) => setupSearch(inp));
+    el.querySelectorAll("[data-remove]").forEach((b) => b.addEventListener("click", () => removeWp(+b.dataset.remove)));
+    $("#add-stop").disabled = n >= MAX_WPS;
+  }
 
   map.on("click", (e) => {
-    if (!state.active) return;
-    if (!state.a) setPoint("a", e.latlng);
-    else if (!state.b) setPoint("b", e.latlng);
-    else setPoint("b", e.latlng); // flytta målet
-    route();
+    if (!state.active || dragging) return;
+    const i = state.wps.findIndex((w) => !w.ll);
+    if (i >= 0) setWp(i, e.latlng);
+    else insertWp(state.wps.length, e.latlng); // nytt mål, tidigare mål blir ett stopp
+    route({ fit: false });
+  });
+
+  $("#add-stop").addEventListener("click", () => {
+    insertWp(state.wps.length - 1);
+    document.querySelector(`#waypoints input[data-i="${state.wps.length - 2}"]`)?.focus();
   });
 
   $("#swap").addEventListener("click", () => {
-    if (!state.a || !state.b) return;
-    const a = state.a.getLatLng(), b = state.b.getLatLng();
-    const la = $("#wp-a").value, lb = $("#wp-b").value;
-    setPoint("a", b, lb); setPoint("b", a, la);
-    route();
+    state.wps.reverse();
+    renderWaypoints();
+    syncMarkers();
+    route({ fit: false });
   });
 
   $("#locate").addEventListener("click", () => {
     if (!navigator.geolocation) return status("Din webbläsare stöder inte positionering.", true);
     status("Hämtar position…");
     navigator.geolocation.getCurrentPosition(
-      (p) => { status(""); const ll = L.latLng(p.coords.latitude, p.coords.longitude); setPoint("a", ll); map.panTo(ll); route(); },
+      (p) => { status(""); const ll = L.latLng(p.coords.latitude, p.coords.longitude); setWp(0, ll); map.panTo(ll); route(); },
       () => status("Kunde inte hämta din position.", true),
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -157,7 +225,10 @@
 
   $("#clear-route").addEventListener("click", clearAll);
   function clearAll() {
-    ["a", "b"].forEach((k) => { if (state[k]) { map.removeLayer(state[k]); state[k] = null; } $("#wp-" + k).value = ""; });
+    state.wps.forEach((w) => w.marker && map.removeLayer(w.marker));
+    state.wps = [emptyWp(), emptyWp()];
+    state.loadedFav = null;
+    renderWaypoints();
     state.routes = [];
     state.reqId++;
     renderRoutes();
@@ -165,32 +236,40 @@
     writeHash();
   }
 
+  function setWaypoints(points) {
+    state.wps.forEach((w) => w.marker && map.removeLayer(w.marker));
+    state.wps = points.map((p) => ({ ll: L.latLng(p[0], p[1]), label: "", marker: null }));
+    while (state.wps.length < 2) state.wps.push(emptyWp());
+    renderWaypoints();
+    syncMarkers();
+    state.wps.forEach((w, i) => w.ll && setTimeout(() => reverse(w), i * 1100)); // Nominatim: max 1 anrop/s
+  }
+
   // ---------- Geocoding (Nominatim) ----------
-  async function reverse(which) {
-    const m = state[which];
-    if (!m) return;
-    const ll = m.getLatLng();
+  async function reverse(w) {
+    if (!w.ll) return;
+    const ll = w.ll;
     try {
       const r = await fetch(`${NOMINATIM}/reverse?format=jsonv2&lat=${ll.lat}&lon=${ll.lng}&zoom=17&accept-language=sv`);
       const j = await r.json();
-      if (state[which] !== m || !m.getLatLng().equals(ll)) return;
+      if (!w.ll || !w.ll.equals(ll) || w.label) return;
       const a = j.address || {};
       const street = [a.road || a.pedestrian || a.cycleway || a.footway || a.path, a.house_number].filter(Boolean).join(" ");
       const area = a.suburb || a.quarter || a.neighbourhood || a.city_district || a.city || "";
       const label = [street || j.name, area].filter(Boolean).join(", ");
-      if (label) $("#wp-" + which).value = label;
+      if (label) { w.label = label; setInput(w); syncMarkers(); }
     } catch { /* behåll koordinater */ }
   }
 
-  function setupSearch(which) {
-    const inp = $("#wp-" + which);
+  function setupSearch(inp) {
     const list = inp.parentElement.querySelector(".suggest");
     let timer, results = [], active = -1, ctrl;
     const hide = () => { list.hidden = true; active = -1; };
     const choose = (r) => {
-      setPoint(which, L.latLng(+r.lat, +r.lon), r.short);
+      const i = +inp.dataset.i;
+      setWp(i, L.latLng(+r.lat, +r.lon), r.short);
       hide();
-      if (state.a && state.b) route(); else map.flyTo([+r.lat, +r.lon], Math.max(map.getZoom(), 14), { duration: 0.5 });
+      if (filled().length >= 2) route(); else map.flyTo([+r.lat, +r.lon], Math.max(map.getZoom(), 14), { duration: 0.5 });
     };
     inp.addEventListener("input", () => {
       clearTimeout(timer);
@@ -233,8 +312,6 @@
     });
     inp.addEventListener("blur", () => setTimeout(hide, 150));
   }
-  setupSearch("a");
-  setupSearch("b");
 
   // ---------- Routing ----------
   function status(msg, error = false) {
@@ -244,15 +321,17 @@
     el.classList.toggle("error", error);
   }
 
-  async function route() {
+  async function route({ fit = true } = {}) {
     writeHash();
-    if (!state.a || !state.b) { state.routes = []; renderRoutes(); return; }
+    const pts = filled();
+    if (pts.length < 2) { state.reqId++; state.routes = []; renderRoutes(); return; }
     const id = ++state.reqId;
-    const a = state.a.getLatLng(), b = state.b.getLatLng();
-    const lonlats = `${a.lng.toFixed(6)},${a.lat.toFixed(6)}|${b.lng.toFixed(6)},${b.lat.toFixed(6)}`;
+    const lonlats = pts.map((w) => `${w.ll.lng.toFixed(6)},${w.ll.lat.toFixed(6)}`).join("|");
     status("Beräknar rutter…");
+    // Med många stopp blir alternativen sällan meningsfulla – fråga bara efter en
+    const nAlt = pts.length > 3 ? 1 : ALTERNATIVES;
     const reqs = [];
-    for (let i = 0; i < ALTERNATIVES; i++) {
+    for (let i = 0; i < nAlt; i++) {
       const url = `${BROUTER}?lonlats=${lonlats}&profile=${state.profile}&alternativeidx=${i}&format=geojson`;
       reqs.push(fetch(url).then(async (r) => {
         if (!r.ok) throw new Error((await r.text()).slice(0, 200));
@@ -283,7 +362,64 @@
     state.sel = 0;
     renderRoutes();
     const bounds = L.latLngBounds(routes.flatMap((r) => r.latlngs));
-    fitRoute(bounds);
+    if (fit || !map.getBounds().contains(bounds)) fitRoute(bounds);
+  }
+
+  // Vilket ben (mellan punkt k och k+1) ligger ruttindex i på?
+  function legAt(r, i) {
+    const pts = filled();
+    let from = 0, leg = 0;
+    for (let k = 1; k < pts.length - 1; k++) {
+      let best = from, bd = Infinity;
+      for (let j = from; j < r.latlngs.length; j++) {
+        const d = (r.latlngs[j][0] - pts[k].ll.lat) ** 2 + (r.latlngs[j][1] - pts[k].ll.lng) ** 2;
+        if (d < bd) { bd = d; best = j; }
+      }
+      if (best <= i) leg = k;
+      from = best;
+    }
+    return state.wps.indexOf(pts[leg]); // index i state.wps för benets startpunkt
+  }
+
+  // ---------- Dra i rutten för att lägga till ett stopp ----------
+  let dragging = false;
+  function attachRouteDrag(hit, r) {
+    hit.on("click", L.DomEvent.stop);
+    const el = hit.getElement();
+    if (!el) return;
+    el.addEventListener("pointerdown", (ev) => {
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const start = map.mouseEventToContainerPoint(ev);
+      const startLL = map.containerPointToLatLng(start);
+      let idx = 0, bd = Infinity;
+      r.latlngs.forEach((p, j) => { const d = (p[0] - startLL.lat) ** 2 + (p[1] - startLL.lng) ** 2; if (d < bd) { bd = d; idx = j; } });
+      const insertAt = legAt(r, idx) + 1;
+      const ghost = L.marker(startLL, { icon: pinIcon(1, 3), pane: "routeTop", interactive: false });
+      let moved = false;
+      map.dragging.disable();
+      dragging = true;
+      const move = (e) => {
+        const p = map.mouseEventToContainerPoint(e);
+        if (!moved && p.distanceTo(start) > 4) { moved = true; ghost.addTo(map); hideHover(); }
+        if (moved) ghost.setLatLng(map.containerPointToLatLng(p));
+      };
+      const up = () => {
+        document.removeEventListener("pointermove", move);
+        document.removeEventListener("pointerup", up);
+        document.removeEventListener("pointercancel", up);
+        map.dragging.enable();
+        map.removeLayer(ghost);
+        setTimeout(() => { dragging = false; }, 0);
+        if (!moved) return;
+        insertWp(insertAt, ghost.getLatLng());
+        route({ fit: false });
+      };
+      document.addEventListener("pointermove", move);
+      document.addEventListener("pointerup", up);
+      document.addEventListener("pointercancel", up);
+    });
   }
 
   function fitRoute(bounds) {
@@ -424,6 +560,7 @@
   // ---------- Rendering ----------
   function renderRoutes() {
     const has = state.routes.length > 0;
+    if (typeof renderFavorites === "function") renderFavorites();
     $("#route-hint").hidden = has;
     $("#route-detail").hidden = !has;
     const alts = $("#alts");
@@ -505,6 +642,10 @@
     } else {
       selGroup.addLayer(L.polyline(r.latlngs, { renderer: routeRenderer, color: css("--route"), weight: 6, opacity: 1, interactive: false }));
     }
+    // Osynlig, bred linje att greppa när man drar i rutten
+    const hit = L.polyline(r.latlngs, { renderer: routeRenderer, color: "#000", weight: 18, opacity: 0, className: "route-hit" });
+    selGroup.addLayer(hit);
+    attachRouteDrag(hit, r);
     r.signals.forEach((s, k) => {
       const m = L.marker([s.lat, s.lon], {
         pane: "routeTop",
@@ -677,7 +818,7 @@
   // Hovra över rutten i kartan → markera i höjdgrafen
   let movePending = false, moveEvt = null;
   map.on("mousemove", (e) => {
-    if (!state.active || !state.routes.length) return;
+    if (!state.active || !state.routes.length || dragging) return;
     moveEvt = e;
     if (movePending) return;
     movePending = true;
@@ -698,15 +839,11 @@
 
   window.addEventListener("resize", () => { if (state.routes.length && !$("#route-detail").hidden) drawChart(state.routes[state.sel]); });
 
-  // ---------- URL-hash: #rutt=lat,lng;lat,lng&typ=bike&profil=trekking ----------
+  // ---------- URL-hash: #rutt=lat,lng;lat,lng;…&typ=bike&profil=trekking ----------
   function writeHash() {
     if (!state.active) return;
-    const parts = [];
-    if (state.a || state.b) {
-      const f = (m) => (m ? `${m.getLatLng().lat.toFixed(5)},${m.getLatLng().lng.toFixed(5)}` : "");
-      parts.push(`rutt=${f(state.a)};${f(state.b)}`);
-    } else parts.push("rutt=");
-    parts.push(`typ=${state.activity}`, `profil=${state.profile}`);
+    const pts = filled().map((w) => `${w.ll.lat.toFixed(5)},${w.ll.lng.toFixed(5)}`);
+    const parts = [`rutt=${pts.join(";")}`, `typ=${state.activity}`, `profil=${state.profile}`];
     history.replaceState(null, "", "#" + parts.join("&"));
   }
   function readHash() {
@@ -716,14 +853,169 @@
     if (ACTIVITIES[q.get("typ")]) state.activity = q.get("typ");
     if (q.get("profil")) state.profile = q.get("profil");
     renderOptions();
-    const [a, b] = (q.get("rutt") || "").split(";").map((s) => s.split(",").map(Number));
+    const pts = (q.get("rutt") || "").split(";").map((s) => s.split(",").map(Number))
+      .filter((p) => p.length === 2 && !p.some(isNaN)).slice(0, MAX_WPS);
     setTab("route");
-    if (a && a.length === 2 && !a.some(isNaN)) setPoint("a", L.latLng(a[0], a[1]));
-    if (b && b.length === 2 && !b.some(isNaN)) setPoint("b", L.latLng(b[0], b[1]));
+    setWaypoints(pts);
     route();
     return true;
   }
 
+  // ---------- Favoriter (delas av alla, lagras i GitHub-repot) ----------
+  // Läsning: data/favorites.json på main via GitHub-API (färskast), annars sidans egen kopia.
+  // Ändring: ett förifyllt GitHub-ärende; en GitHub Action validerar och committar.
+  const REPO = (() => {
+    const m = /^([^.]+)\.github\.io$/.exec(location.hostname);
+    const seg = location.pathname.split("/").filter(Boolean)[0];
+    return m && seg ? `${m[1]}/${seg}` : "timsolig/gbg";
+  })();
+  const favState = { list: [], loading: false, error: null, poll: null };
+
+  async function loadFavorites() {
+    favState.loading = true;
+    renderFavorites();
+    const sources = [
+      { url: `https://api.github.com/repos/${REPO}/contents/data/favorites.json?ref=main`, headers: { Accept: "application/vnd.github.raw+json" } },
+      { url: `data/favorites.json?t=${Date.now()}`, headers: {} },
+    ];
+    favState.error = null;
+    for (const s of sources) {
+      try {
+        const r = await fetch(s.url, { headers: s.headers, cache: "no-store" });
+        if (!r.ok) throw new Error(r.status);
+        const j = await r.json();
+        favState.list = Array.isArray(j.favorites) ? j.favorites : [];
+        favState.loading = false;
+        renderFavorites();
+        return;
+      } catch (e) { favState.error = e; }
+    }
+    favState.loading = false;
+    renderFavorites();
+  }
+
+  function renderFavorites() {
+    const el = $("#fav-list");
+    $("#fav-save").disabled = !state.routes.length;
+    if (favState.loading && !favState.list.length) { el.innerHTML = `<p class="hint">Laddar favoriter…</p>`; return; }
+    if (!favState.list.length) {
+      el.innerHTML = `<p class="hint">${favState.error ? "Kunde inte ladda favoriterna." : "Inga favoriter ännu. Planera en rutt och klicka ☆ Spara."}</p>`;
+      return;
+    }
+    const sorted = [...favState.list].sort((a, b) => a.name.localeCompare(b.name, "sv"));
+    el.innerHTML = sorted.map((f) => {
+      const s = f.stats || {};
+      const meta = [
+        f.activity === "run" ? "🏃" : "🚲",
+        s.dist ? fmtKm(s.dist) : null,
+        s.signals != null ? `${s.signals} ljus` : null,
+        s.up != null ? `↑ ${Math.round(s.up)} m` : null,
+        `${f.points.length - 2 > 0 ? f.points.length - 2 + " stopp · " : ""}av ${esc(f.updated_by || f.created_by || "?")}`,
+      ].filter(Boolean).join(" · ");
+      return `<div class="fav${state.loadedFav === f.id ? " active" : ""}" data-id="${esc(f.id)}">
+        <button class="fav-main" data-act="load" title="Visa rutten">
+          <b>${esc(f.name)}</b><span class="meta">${meta}</span>
+          ${f.note ? `<span class="note">${esc(f.note)}</span>` : ""}
+        </button>
+        <div class="fav-actions">
+          <button class="icon-btn small" data-act="edit" title="Byt namn / anteckning" aria-label="Redigera">✎</button>
+          <button class="icon-btn small" data-act="replace" title="Ersätt med rutten som visas nu" aria-label="Ersätt rutt" ${state.routes.length ? "" : "disabled"}>⟳</button>
+          <button class="icon-btn small" data-act="delete" title="Ta bort" aria-label="Ta bort">🗑</button>
+        </div>
+      </div>`;
+    }).join("");
+    el.querySelectorAll(".fav").forEach((row) => {
+      const f = favState.list.find((x) => x.id === row.dataset.id);
+      row.querySelectorAll("[data-act]").forEach((b) => b.addEventListener("click", () => favAction(b.dataset.act, f)));
+    });
+  }
+
+  function currentFavorite(base = {}) {
+    const r = state.routes[state.sel];
+    return {
+      name: base.name || "",
+      note: base.note || "",
+      activity: state.activity,
+      profile: state.profile,
+      points: filled().map((w) => [+w.ll.lat.toFixed(6), +w.ll.lng.toFixed(6)]),
+      stats: r ? {
+        dist: Math.round(r.length), up: Math.round(r.up), down: Math.round(r.down),
+        signals: r.signals.length, time: Math.round(movingSeconds(r) + signalSeconds(r)),
+      } : {},
+    };
+  }
+
+  function openIssue(title, payload) {
+    const body = [
+      "<!-- Skapat från kartsidan. Klicka på \"Submit new issue\" så sparas ändringen automatiskt och ärendet stängs. Ändra inte JSON-blocket. -->",
+      "Ändring av en favoritrutt från kartsidan. Klicka **Submit new issue** för att spara.",
+      "",
+      "```json",
+      JSON.stringify(payload),
+      "```",
+    ].join("\n");
+    const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent("[favorit] " + title)}&body=${encodeURIComponent(body)}`;
+    window.open(url, "_blank", "noopener");
+    window.gbg.toast("Ett GitHub-ärende öppnades i en ny flik. Skicka det (Submit new issue) – ändringen syns här inom ungefär en minut.", 9000);
+    // Kolla efter ändringen en stund framöver
+    clearInterval(favState.poll);
+    let n = 0;
+    favState.poll = setInterval(() => { loadFavorites(); if (++n >= 12) clearInterval(favState.poll); }, 20000);
+  }
+
+  function favAction(act, f) {
+    if (act === "load") {
+      state.activity = f.activity;
+      state.profile = f.profile;
+      state.loadedFav = f.id;
+      renderOptions();
+      setWaypoints(f.points);
+      route();
+      renderFavorites();
+    } else if (act === "edit") {
+      favForm({ title: "Redigera favorit", name: f.name, note: f.note, submit: "Spara ändring" }, (v) =>
+        openIssue(`Ändra: ${v.name}`, { op: "update", id: f.id, favorite: { ...f, name: v.name, note: v.note } }));
+    } else if (act === "replace") {
+      if (!confirm(`Ersätt rutten i "${f.name}" med rutten som visas nu?`)) return;
+      openIssue(`Uppdatera rutt: ${f.name}`, { op: "update", id: f.id, favorite: currentFavorite(f) });
+    } else if (act === "delete") {
+      if (!confirm(`Ta bort favoriten "${f.name}" för alla?`)) return;
+      openIssue(`Ta bort: ${f.name}`, { op: "delete", id: f.id });
+    }
+  }
+
+  function favForm(opts, onSubmit) {
+    window.gbg.modal({
+      title: opts.title,
+      html: `<form class="form" id="fav-form">
+          <label>Namn<input name="name" required maxlength="80" value="${esc(opts.name || "")}" placeholder="t.ex. Hem → jobbet via Slottsskogen"></label>
+          <label>Anteckning (valfri)<textarea name="note" maxlength="500" rows="3" placeholder="t.ex. Lugnast på morgonen">${esc(opts.note || "")}</textarea></label>
+          <p class="hint">Favoriter är gemensamma för alla. Att spara kräver ett (gratis) GitHub-konto: ett förifyllt ärende öppnas, och när du skickar det sparas ändringen automatiskt.</p>
+          <div class="form-actions"><button type="button" class="btn ghost" data-close>Avbryt</button><button class="btn primary">${esc(opts.submit)}</button></div>
+        </form>`,
+      onOpen(root, close) {
+        const form = root.querySelector("#fav-form");
+        form.name.focus();
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const name = form.name.value.trim();
+          if (!name) return;
+          close();
+          onSubmit({ name, note: form.note.value.trim() });
+        });
+      },
+    });
+  }
+
+  $("#fav-save").addEventListener("click", () => {
+    if (!state.routes.length) return;
+    favForm({ title: "Spara som favorit", submit: "Spara" }, (v) =>
+      openIssue(`Spara: ${v.name}`, { op: "add", favorite: currentFavorite(v) }));
+  });
+  $("#fav-refresh").addEventListener("click", loadFavorites);
+
   renderOptions();
-  readHash();
+  renderWaypoints();
+  if (!readHash()) renderRoutes();
+  loadFavorites();
 })();
