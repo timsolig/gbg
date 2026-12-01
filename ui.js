@@ -56,7 +56,8 @@
     <ul>
       <li>Alla spårvagns-, buss-, båt- och tåglinjer ritas i sina egna färger.</li>
       <li><b>Hovra</b> över en sträcka för att se vilka linjer som går där, <b>klicka</b> för att markera en linje och se dess hållplatser.</li>
-      <li>Slå av och på trafikslag med knapparna överst och sök på linje eller hållplats.</li>
+      <li>Skriv in en <b>adress</b> (eller klicka 📍 och peka i kartan) för att se de <b>närmaste hållplatserna med gångväg och gångtid</b>, och vilka linjer som går därifrån.</li>
+      <li>Slå av och på trafikslag med knapparna och sök på linje eller hållplats.</li>
     </ul>
 
     <h3>🚲 Cykel- &amp; löprutt</h3>

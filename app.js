@@ -269,7 +269,7 @@
   }
 
   map.on("click", (e) => {
-    if (state.dim) return;
+    if (state.dim || window.gbg.picking) return;
     const hits = linesAt(e.latlng);
     if (hits.length === 1) select(hits[0], { fit: false });
     else if (hits.length > 1) {
@@ -435,6 +435,16 @@
   // Gränssnitt mot andra moduler (t.ex. ruttplaneraren)
   window.gbg = {
     map,
+    picking: false,
+    // För närmaste-hållplats-sökningen
+    transit: {
+      get stops() { return state.stops; },
+      get ready() { return state.stops.length > 0; },
+      line: (id) => state.byId.get(id),
+      badge, describe, cmpRef, MODES,
+      selectLine: (item) => select(item, { fit: true }),
+      openStop,
+    },
     setTransitDim(on) {
       state.dim = on;
       if (on) { select(null); setHovered([]); }

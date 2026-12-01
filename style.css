@@ -496,3 +496,30 @@ button.badge { border: 0; cursor: pointer; font-family: inherit; }
   .modal.wide { width: 100vw; }
   .toast { bottom: 140px; }
 }
+
+/* ---------- Närmaste hållplatser ---------- */
+.nearby { padding: 8px 18px 2px; }
+.nearby-input { display: flex; gap: 6px; align-items: center; }
+.nearby-input .geo input { padding: 9px 12px; border-radius: 10px; }
+#nearby-pick[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); }
+.leaflet-container.picking { cursor: crosshair; }
+.nearby-results {
+  margin-top: 8px; background: var(--bg-2); border-radius: 12px; padding: 8px 10px;
+  max-height: 38vh; overflow-y: auto;
+}
+.nearby-head { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.nearby-head b { white-space: nowrap; }
+.nearby-head .muted { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.nearby-head .icon-btn { margin-left: auto; }
+.nearby-list { list-style: none; margin: 6px 0 4px; padding: 0; display: grid; gap: 4px; }
+.nearby-list li { background: var(--bg); border-radius: 9px; padding: 7px 9px; cursor: pointer; }
+.nearby-list li:hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.nb-top { display: flex; align-items: baseline; gap: 8px; }
+.nb-name { flex: 1; font-weight: 600; font-size: 13px; }
+.nb-walk { font-weight: 700; font-size: 13px; white-space: nowrap; text-align: right; }
+.nb-walk small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+.nb-lines { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.nb-lines .badge { min-width: 28px; height: 20px; font-size: 11px; }
+.pin.home { background: #111827; }
+@media (prefers-color-scheme: dark) { .pin.home { background: #e5e7eb; } .pin.home span { color: #111; } }
+@media (max-width: 720px) { .nearby { padding: 6px 16px 2px; } }

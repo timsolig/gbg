@@ -25,6 +25,14 @@
 
     <!-- ===== Kollektivtrafik ===== -->
     <section id="tab-transit" class="tab-body" role="tabpanel">
+      <div class="nearby">
+        <div class="nearby-input">
+          <div class="geo"><input id="nearby-q" type="search" placeholder="Adress – visa närmaste hållplatser" autocomplete="off"><ul class="suggest" hidden></ul></div>
+          <button class="icon-btn" id="nearby-pick" aria-pressed="false" title="Välj punkt i kartan" aria-label="Välj punkt i kartan">📍</button>
+          <button class="icon-btn" id="nearby-locate" title="Min position" aria-label="Använd min position">◎</button>
+        </div>
+        <section id="nearby-results" class="nearby-results" hidden></section>
+      </div>
       <div class="modes" id="modes" role="group" aria-label="Trafikslag"></div>
       <div class="search">
         <input id="search" type="search" placeholder="Sök linje eller hållplats…" autocomplete="off">
@@ -110,5 +118,6 @@
   <script src="ui.js"></script>
   <script src="poi.js"></script>
   <script src="route.js"></script>
+  <script src="nearby.js"></script>
 </body>
 </html>
