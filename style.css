@@ -360,3 +360,15 @@ button.badge { border: 0; cursor: pointer; font-family: inherit; }
 .tl-icon.cross i:first-child { background: #ff3b30; }
 .tl-icon.cross i:last-child { background: #555; }
 .hover-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--route); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+
+/* ---------- Basemap ---------- */
+.tiles-muted { filter: grayscale(.9) brightness(1.04) contrast(.88); }
+@media (prefers-color-scheme: dark) {
+  .tiles-muted { filter: invert(1) hue-rotate(180deg) grayscale(.85) brightness(.9) contrast(.85); }
+}
+.leaflet-control-layers {
+  background: var(--bg) !important; color: var(--fg);
+  border: 0 !important; border-radius: 10px !important; box-shadow: var(--shadow) !important;
+}
+.leaflet-control-layers-expanded { padding: 8px 12px; }
+.leaflet-control-layers label { margin: 3px 0; }

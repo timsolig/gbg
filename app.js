@@ -30,17 +30,23 @@
   }).setView([57.7, 11.97], 12);
   L.control.zoom({ position: "topright" }).addTo(map);
 
-  const dark = window.matchMedia("(prefers-color-scheme: dark)");
-  const tiles = L.tileLayer("", {
-    subdomains: "abcd",
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-  }).addTo(map);
-  const setTiles = () => tiles.setUrl(
-    `https://{s}.basemaps.cartocdn.com/${dark.matches ? "dark_all" : "light_all"}/{z}/{x}/{y}{r}.png`
-  );
-  setTiles();
-  dark.addEventListener?.("change", setTiles);
+  // Bakgrundskartor utan API-nyckel. "Nedtonad" är OSM:s standardkarta med ett
+  // CSS-filter (se .tiles-muted i style.css) så att linjer och rutter syns tydligt.
+  const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+  const osmUrl = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+  const baseLayers = {
+    "Nedtonad": L.tileLayer(osmUrl, { maxZoom: 19, attribution: OSM_ATTR, className: "tiles-muted" }),
+    "OpenStreetMap": L.tileLayer(osmUrl, { maxZoom: 19, attribution: OSM_ATTR }),
+    "CyclOSM (cykel)": L.tileLayer("https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png", {
+      subdomains: "abc", maxZoom: 20,
+      attribution: OSM_ATTR + ' · <a href="https://www.cyclosm.org">CyclOSM</a>',
+    }),
+  };
+  let baseName = "Nedtonad";
+  try { if (baseLayers[localStorage.getItem("gbg-base")]) baseName = localStorage.getItem("gbg-base"); } catch { /* ignore */ }
+  baseLayers[baseName].addTo(map);
+  L.control.layers(baseLayers, null, { position: "topright" }).addTo(map);
+  map.on("baselayerchange", (e) => { try { localStorage.setItem("gbg-base", e.name); } catch { /* ignore */ } });
 
   // Panes styr ritordningen: buss längst ner, spårvagn överst
   [["bus", 410], ["ferry", 420], ["train", 430], ["tram", 440], ["focus", 450], ["stops", 460]]
