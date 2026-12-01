@@ -83,9 +83,15 @@
     $("#tab-route").hidden = tab !== "route";
     state.active = tab === "route";
     window.gbg.setTransitDim(state.active);
-    [altGroup, selGroup, signalGroup].forEach((g) => state.active ? g.addTo(map) : map.removeLayer(g));
-    state.wps.forEach((w) => w.marker && (state.active ? w.marker.addTo(map) : map.removeLayer(w.marker)));
+    // Rutten och dess punkter ligger kvar i kollektivtrafikfliken (nedtonade);
+    // bara de alternativa rutterna göms.
+    if (state.active) altGroup.addTo(map); else map.removeLayer(altGroup);
     map.getContainer().classList.toggle("route-mode", state.active);
+    // En adress från "närmaste hållplatser" blir start om rutten saknar start
+    if (state.active && !state.wps[0].ll) {
+      const o = window.gbg.nearby?.getOrigin();
+      if (o) { setWp(0, o.latlng, o.label); if (filled().length >= 2) route(); }
+    }
     if (state.active) writeHash(); else if (/rutt=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
   }
 
@@ -132,7 +138,7 @@
         w.marker = L.marker(w.ll, { icon: pinIcon(i, n), draggable: true, pane: "routeTop", autoPan: true });
         w.marker.on("dragend", () => { w.ll = w.marker.getLatLng(); w.label = ""; setInput(w); reverse(w); route({ fit: false }); });
         w.marker.on("click", L.DomEvent.stop);
-        if (state.active) w.marker.addTo(map);
+        w.marker.addTo(map);
       } else {
         w.marker.setLatLng(w.ll);
         w.marker.setIcon(pinIcon(i, n));
@@ -388,7 +394,7 @@
     const el = hit.getElement();
     if (!el) return;
     el.addEventListener("pointerdown", (ev) => {
-      if (ev.button !== 0) return;
+      if (ev.button !== 0 || !state.active) return;
       ev.preventDefault();
       ev.stopPropagation();
       const start = map.mouseEventToContainerPoint(ev);
@@ -1013,6 +1019,10 @@
       openIssue(`Spara: ${v.name}`, { op: "add", favorite: currentFavorite(v) }));
   });
   $("#fav-refresh").addEventListener("click", loadFavorites);
+
+  window.gbg.route = {
+    getStart: () => (state.wps[0].ll ? { latlng: state.wps[0].ll, label: state.wps[0].label } : null),
+  };
 
   renderOptions();
   renderWaypoints();

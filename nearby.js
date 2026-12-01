@@ -292,5 +292,12 @@
   document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
     const on = t.dataset.tab === "transit";
     if (on) group.addTo(map); else { map.removeLayer(group); setPicking(false); }
+    // Ruttens start följer med hit om ingen adress är vald
+    if (on && !st.origin) {
+      const s = window.gbg.route?.getStart();
+      if (s) { inp.value = s.label || `${s.latlng.lat.toFixed(5)}, ${s.latlng.lng.toFixed(5)}`; findNearby(s.latlng, s.label); }
+    }
   }));
+
+  window.gbg.nearby = { getOrigin: () => (st.origin ? { latlng: st.origin, label: st.label || inp.value } : null) };
 })();

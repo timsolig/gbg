@@ -523,3 +523,7 @@ button.badge { border: 0; cursor: pointer; font-family: inherit; }
 .pin.home { background: #111827; }
 @media (prefers-color-scheme: dark) { .pin.home { background: #e5e7eb; } .pin.home span { color: #111; } }
 @media (max-width: 720px) { .nearby { padding: 6px 16px 2px; } }
+
+/* Rutten syns nedtonad i kollektivtrafikfliken */
+.leaflet-container:not(.route-mode) .leaflet-route-pane { opacity: .6; }
+.leaflet-container:not(.route-mode) .leaflet-route-pane .route-hit { pointer-events: none; }
