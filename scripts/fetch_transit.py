@@ -157,7 +157,8 @@ def main():
         ref = normalise_ref(t.get("ref"), t.get("name", "?"), mode)
         # Behåll all lokal kollektivtrafik i området (många linjer saknar
         # network-taggen), men inte fjärrbussar/-tåg, utlandsfärjor och vägfärjor
-        if EXCLUDE.search(net + " " + t.get("name", "").lower()):
+        vt = "västtrafik" in net or "vasttrafik" in net
+        if not vt and EXCLUDE.search(net + " " + t.get("name", "").lower()):
             continue
         key = (mode, ref)
         L = lines.setdefault(
