@@ -45,7 +45,7 @@
   let baseName = "OpenStreetMap";
   try { if (baseLayers[localStorage.getItem("gbg-base")]) baseName = localStorage.getItem("gbg-base"); } catch { /* ignore */ }
   baseLayers[baseName].addTo(map);
-  L.control.layers(baseLayers, null, { position: "topright" }).addTo(map);
+  const layersControl = L.control.layers(baseLayers, null, { position: "topright" }).addTo(map);
   map.on("baselayerchange", (e) => { try { localStorage.setItem("gbg-base", e.name); } catch { /* ignore */ } });
 
   // Panes styr ritordningen: buss längst ner, spårvagn överst
@@ -127,9 +127,16 @@
         lineJoin: "round",
         interactive: false,
       });
-      const item = { f, p, layer, mode: p.mode, id: p.id, bounds: layer.getBounds() };
+      // Ljusa linjefärger (t.ex. vita spårvagn 1) får en mörk kontur för att synas
+      const light = luminance(lineColour(p)) > 0.6;
+      const casing = light ? L.polyline(latlngs, {
+        renderer: renderers[cfg.pane], color: "#4b5563", weight: cfg.weight + 2, opacity: 0.9,
+        lineCap: "round", lineJoin: "round", interactive: false,
+      }) : null;
+      const item = { f, p, layer, casing, light, mode: p.mode, id: p.id, bounds: layer.getBounds() };
       state.lines.push(item);
       state.byId.set(p.id, item);
+      casing?.addTo(map);
       layer.addTo(map);
     }
   }
@@ -149,11 +156,31 @@
         fillColor: getComputedStyle(document.documentElement).getPropertyValue("--bg").trim() || "#fff",
         fillOpacity: 1,
       });
-      marker.bindTooltip(esc(p.name), { direction: "top", offset: [0, -6], className: "line-tip" });
-      marker.on("click", (e) => { L.DomEvent.stop(e); openStop(item); });
+      marker.bindTooltip(() => stopTip(item), { direction: "top", offset: [0, -6], className: "line-tip" });
+      marker.on("click", (e) => { L.DomEvent.stop(e); marker.closeTooltip(); openStop(item); });
       const item = { f, p, marker, major, latlng: L.latLng(y, x) };
       state.stops.push(item);
     }
+  }
+
+  function stopLines(s) {
+    return s.p.lines.map((id) => state.byId.get(id)).filter(Boolean)
+      .sort((a, b) => MODES[a.mode].order - MODES[b.mode].order || cmpRef(a.p.ref, b.p.ref));
+  }
+  function stopTip(s) {
+    const items = stopLines(s);
+    return `<div class="tip-title">${esc(s.p.name)}</div><div class="popup-badges">${items.map((h) => badge(h.p)).join("")}</div>`;
+  }
+  // Finns en synlig hållplats under muspekaren? Då har den företräde framför linjerna.
+  function stopAt(latlng) {
+    const p = map.latLngToContainerPoint(latlng);
+    for (const s of state.stops) {
+      if (!map.hasLayer(s.marker)) continue;
+      const q = map.latLngToContainerPoint(s.latlng);
+      const r = s.marker.getRadius() + 5;
+      if ((q.x - p.x) ** 2 + (q.y - p.y) ** 2 <= r * r) return s;
+    }
+    return null;
   }
 
   // ---------- Visibility ----------
@@ -165,8 +192,13 @@
     for (const item of state.lines) {
       const cfg = MODES[item.mode];
       const vis = lineVisible(item);
-      if (!vis) { if (map.hasLayer(item.layer)) map.removeLayer(item.layer); continue; }
-      if (!map.hasLayer(item.layer)) item.layer.addTo(map);
+      if (!vis) {
+        if (map.hasLayer(item.layer)) map.removeLayer(item.layer);
+        if (item.casing && map.hasLayer(item.casing)) map.removeLayer(item.casing);
+        continue;
+      }
+      if (item.casing && !map.hasLayer(item.casing)) item.casing.addTo(map);
+      if (!map.hasLayer(item.layer)) { item.layer.addTo(map); item.layer.bringToFront(); }
       let opacity = state.dim ? 0.22 : 0.9, weight = cfg.weight;
       if (sel) {
         opacity = item === sel ? 1 : 0.12;
@@ -177,13 +209,14 @@
         else if (!sel) opacity = 0.35;
       }
       item.layer.setStyle({ opacity, weight });
+      item.casing?.setStyle({ opacity, weight: weight + 2 });
     }
     // markerad linje ritas i fokus-panelen överst, med kontur
     if (focusLayers) { focusLayers.forEach((l) => map.removeLayer(l)); focusLayers = null; }
     if (sel && lineVisible(sel)) {
       const cfg = MODES[sel.mode];
       const ll = sel.layer.getLatLngs();
-      const casing = L.polyline(ll, { renderer: renderers.focus, color: getCss("--bg") || "#fff", weight: cfg.weight + 7, opacity: 1, interactive: false, lineCap: "round", lineJoin: "round" });
+      const casing = L.polyline(ll, { renderer: renderers.focus, color: sel.light ? "#374151" : (getCss("--bg") || "#fff"), weight: cfg.weight + (sel.light ? 5 : 7), opacity: 1, interactive: false, lineCap: "round", lineJoin: "round" });
       const top = L.polyline(ll, { renderer: renderers.focus, color: lineColour(sel.p), weight: cfg.weight + 2.5, opacity: 1, dashArray: cfg.dash, interactive: false, lineCap: "round", lineJoin: "round" });
       focusLayers = [casing.addTo(map), top.addTo(map)];
     }
@@ -240,6 +273,7 @@
     rafPending = true;
     requestAnimationFrame(() => {
       rafPending = false;
+      if (stopAt(lastEvt.latlng)) { setHovered([]); map.getContainer().style.cursor = "pointer"; return; }
       const hits = linesAt(lastEvt.latlng);
       setHovered(hits, lastEvt.latlng);
     });
@@ -270,6 +304,8 @@
 
   map.on("click", (e) => {
     if (state.dim || window.gbg.picking) return;
+    const st = stopAt(e.latlng);
+    if (st) { openStop(st); return; }
     const hits = linesAt(e.latlng);
     if (hits.length === 1) select(hits[0], { fit: false });
     else if (hits.length > 1) {
@@ -293,8 +329,8 @@
 
   // ---------- Stops ----------
   function openStop(s) {
-    const items = s.p.lines.map((id) => state.byId.get(id)).filter(Boolean)
-      .sort((a, b) => MODES[a.mode].order - MODES[b.mode].order || cmpRef(a.p.ref, b.p.ref));
+    setHovered([]);
+    const items = stopLines(s);
     L.popup({ maxWidth: 280, offset: [0, -4] })
       .setLatLng(s.latlng)
       .setContent(`<h3>${esc(s.p.name)}</h3><div class="popup-badges">${items.map((h) => badge(h.p, "button", `data-line="${esc(h.id)}" title="${esc(describe(h.p))}"`)).join("")}</div>`)
@@ -303,6 +339,11 @@
 
   // ---------- Selection ----------
   function select(item, { fit = true } = {}) {
+    if (item && !state.enabled.has(item.mode)) {
+      state.enabled.add(item.mode);
+      document.querySelector(`.chip[data-mode="${item.mode}"]`)?.setAttribute("aria-pressed", "true");
+      renderList();
+    }
     state.selected = item;
     restyle();
     renderDetail();
@@ -435,6 +476,7 @@
   // Gränssnitt mot andra moduler (t.ex. ruttplaneraren)
   window.gbg = {
     map,
+    layersControl,
     picking: false,
     // För närmaste-hållplats-sökningen
     transit: {

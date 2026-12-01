@@ -131,6 +131,7 @@
     st.origin = origin;
     st.label = label;
     st.results = [];
+    window.gbg.lastPlace = { latlng: origin, label };
     if (!T.ready) {
       render("Kollektivtrafikdata saknas ännu – försök igen om en stund.");
       return;
@@ -294,7 +295,7 @@
     if (on) group.addTo(map); else { map.removeLayer(group); setPicking(false); }
     // Ruttens start följer med hit om ingen adress är vald
     if (on && !st.origin) {
-      const s = window.gbg.route?.getStart();
+      const s = window.gbg.lastPlace;
       if (s) { inp.value = s.label || `${s.latlng.lat.toFixed(5)}, ${s.latlng.lng.toFixed(5)}`; findNearby(s.latlng, s.label); }
     }
   }));

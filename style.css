@@ -510,3 +510,42 @@ button.badge { border: 0; cursor: pointer; font-family: inherit; }
 /* Rutten syns nedtonad i kollektivtrafikfliken */
 .leaflet-container:not(.route-mode) .leaflet-route-pane { opacity: .6; }
 .leaflet-container:not(.route-mode) .leaflet-route-pane .route-hit { pointer-events: none; }
+
+/* ---------- Område ---------- */
+.iso-box { background: var(--bg-2); border-radius: 12px; padding: 10px 12px; margin: 10px 0 14px; display: grid; gap: 8px; }
+.iso-head { display: flex; align-items: center; gap: 8px; }
+.iso-head .toggle { flex: 1; }
+.iso-head select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+.seg.small button { padding: 6px; font-size: 13px; }
+.iso-times { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; }
+.iso-times label { display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
+.score-head { display: flex; gap: 14px; align-items: center; margin-bottom: 10px; }
+.score-head h3 { margin: 0 0 2px; font-size: 15px; }
+.score-head p { margin: 0; }
+.score-big {
+  --p: 0; width: 72px; height: 72px; min-width: 72px; border-radius: 50%;
+  display: grid; place-content: center; text-align: center;
+  background: conic-gradient(var(--g0) calc(var(--p) * 360deg), var(--line) 0);
+  position: relative;
+}
+.score-big::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--bg); }
+.score-big b, .score-big span { position: relative; }
+.score-big b { font-size: 22px; line-height: 1; }
+.score-big span { font-size: 10px; color: var(--muted); }
+.score-bars { display: grid; gap: 8px; }
+.sb-top { display: flex; justify-content: space-between; font-size: 13px; }
+.sb-bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 3px 0 2px; }
+.sb-bar i { display: block; height: 100%; background: var(--g0); border-radius: 3px; }
+#area-profile h4 { margin: 16px 0 6px; font-size: 13px; }
+.ptable { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ptable th { text-align: left; font-weight: 600; font-size: 11px; color: var(--muted); padding: 2px 4px; }
+.ptable td { padding: 4px; border-top: 1px solid var(--line); }
+.ptable .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ptable tr.clickable { cursor: pointer; }
+.ptable tr.clickable:hover td { background: var(--bg-2); }
+.leaflet-container.area-mode { cursor: crosshair; }
+.hill-legend {
+  background: var(--bg); color: var(--fg); border-radius: 10px; box-shadow: var(--shadow);
+  padding: 7px 10px; font-size: 11px; display: grid; gap: 2px;
+}
+.hill-legend i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }

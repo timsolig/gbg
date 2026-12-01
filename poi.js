@@ -146,6 +146,8 @@
     b.textContent = enabled.size;
   }
 
+  window.gbg.poi = { load };
+
   // Återställ tidigare valda lager
   if (enabled.size) {
     load().then(() => {

@@ -69,6 +69,13 @@
       <li>Adressen i webbläsaren uppdateras med rutten, så du kan dela länken direkt.</li>
     </ul>
 
+    <h3>🏡 Område</h3>
+    <ul>
+      <li>Sök en adress eller klicka i kartan för ett <b>vardagsbetyg</b> (kollektivtrafik, service, restauranger, grönska) och avstånd till närmaste förskola, skola, mataffär m.m.</li>
+      <li><b>Restidskartan</b> visar hur långt du når på t.ex. 10, 20 och 30 minuter med cykel eller till fots – härifrån, eller varifrån man når hit.</li>
+      <li>Den plats du väljer följer med mellan flikarna.</li>
+    </ul>
+
     <h3>🏪 Service</h3>
     <ul>
       <li>Knappen <b>Service</b> i kartans övre högra hörn visar mataffärer, restauranger, förskolor, skolor, vård, apotek, träning, lekplatser och mer. Klicka på en punkt för namn, adress och öppettider.</li>
@@ -76,7 +83,7 @@
 
     <h3>🗺️ Karta och data</h3>
     <ul>
-      <li>Byt bakgrundskarta med lagerknappen uppe till höger – <i>CyclOSM</i> visar cykelbanor och underlag.</li>
+      <li>Byt bakgrundskarta med lagerknappen uppe till höger – <i>CyclOSM</i> visar cykelbanor och underlag. Där finns också lagret <b>⛰️ Backighet</b> som färgar backar efter lutning.</li>
       <li>Data från <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> (uppdateras varje vecka), rutter och höjddata från <a href="https://brouter.de" target="_blank" rel="noopener">BRouter</a>. Trafikljus och höjder kan ibland vara fel eller saknas.</li>
     </ul>
 

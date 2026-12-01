@@ -80,15 +80,16 @@
     document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.tab === tab));
     $("#tab-transit").hidden = tab !== "transit";
     $("#tab-route").hidden = tab !== "route";
+    $("#tab-area").hidden = tab !== "area";
     state.active = tab === "route";
-    window.gbg.setTransitDim(state.active);
+    window.gbg.setTransitDim(tab !== "transit");
     // Rutten och dess punkter ligger kvar i kollektivtrafikfliken (nedtonade);
     // bara de alternativa rutterna göms.
     if (state.active) altGroup.addTo(map); else map.removeLayer(altGroup);
     map.getContainer().classList.toggle("route-mode", state.active);
     // En adress från "närmaste hållplatser" blir start om rutten saknar start
     if (state.active && !state.wps[0].ll) {
-      const o = window.gbg.nearby?.getOrigin();
+      const o = window.gbg.lastPlace;
       if (o) { setWp(0, o.latlng, o.label); if (filled().length >= 2) route(); }
     }
     if (state.active) writeHash(); else if (/rutt=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search);
@@ -156,6 +157,7 @@
     const w = state.wps[i];
     w.ll = L.latLng(ll);
     w.label = label || "";
+    if (i === 0) window.gbg.lastPlace = { latlng: w.ll, label: w.label };
     syncMarkers();
     setInput(w);
     if (!label) reverse(w);
@@ -865,6 +867,7 @@
   }
 
   window.gbg.route = {
+    speed: () => state.speed.bike,
     getStart: () => (state.wps[0].ll ? { latlng: state.wps[0].ll, label: state.wps[0].label } : null),
   };
 

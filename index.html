@@ -20,7 +20,8 @@
 
     <nav class="tabs" role="tablist">
       <button role="tab" class="tab" data-tab="transit" aria-selected="true">Kollektivtrafik</button>
-      <button role="tab" class="tab" data-tab="route" aria-selected="false">Cykel- &amp; löprutt</button>
+      <button role="tab" class="tab" data-tab="route" aria-selected="false">Cykel &amp; löp</button>
+      <button role="tab" class="tab" data-tab="area" aria-selected="false">Område</button>
     </nav>
 
     <!-- ===== Kollektivtrafik ===== -->
@@ -99,6 +100,41 @@
         <span class="attrib">Rutter: <a href="https://brouter.de" target="_blank" rel="noopener">BRouter</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a></span>
       </footer>
     </section>
+    <!-- ===== Område ===== -->
+    <section id="tab-area" class="tab-body" role="tabpanel" hidden>
+      <div class="route-scroll">
+        <div class="nearby-input">
+          <div class="geo"><input id="area-q" type="search" placeholder="Adress – eller klicka i kartan" autocomplete="off"><ul class="suggest" hidden></ul></div>
+          <button class="icon-btn" id="area-locate" title="Min position" aria-label="Använd min position">◎</button>
+        </div>
+        <p class="hint" id="area-hint">Sök en adress eller klicka i kartan för att se ett <b>vardagsbetyg</b>, närmaste service och en <b>restidskarta</b>.</p>
+        <div id="area-body" hidden>
+          <section class="iso-box">
+            <div class="iso-head">
+              <label class="toggle"><input type="checkbox" id="iso-show" checked> <b>Restidskarta</b></label>
+              <select id="iso-dir" aria-label="Riktning"><option value="from">härifrån</option><option value="to">hit</option></select>
+            </div>
+            <div class="seg small" id="iso-mode" role="group" aria-label="Färdsätt">
+              <button data-mode="bicycle" aria-pressed="true">🚲 Cykel</button>
+              <button data-mode="pedestrian" aria-pressed="false">🚶 Gång</button>
+            </div>
+            <div class="iso-times" id="iso-times">
+              <label><input type="checkbox" value="5"> 5</label>
+              <label><input type="checkbox" value="10" checked> 10</label>
+              <label><input type="checkbox" value="15"> 15</label>
+              <label><input type="checkbox" value="20" checked> 20</label>
+              <label><input type="checkbox" value="30" checked> 30</label>
+              <label><input type="checkbox" value="45"> 45 min</label>
+            </div>
+            <div class="legend" id="iso-legend"></div>
+          </section>
+          <div id="area-profile"></div>
+        </div>
+      </div>
+      <footer class="panel-foot">
+        <span class="attrib">Restid: <a href="https://valhalla1.openstreetmap.de" target="_blank" rel="noopener">Valhalla/FOSSGIS</a> · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OSM</a></span>
+      </footer>
+    </section>
   </aside>
 
   <div id="loading" class="loading">Laddar trafikdata…</div>
@@ -111,5 +147,7 @@
   <script src="poi.js"></script>
   <script src="route.js"></script>
   <script src="nearby.js"></script>
+  <script src="hills.js"></script>
+  <script src="area.js"></script>
 </body>
 </html>
