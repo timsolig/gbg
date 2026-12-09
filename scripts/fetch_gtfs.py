@@ -23,6 +23,7 @@ from collections import Counter, defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fetch_transit import QUERY_BBOX, CLIP_BBOX, OUT_DIR, in_bbox, simplify, clip  # noqa: E402
 
+# Västtrafiks flöde heter "vt" i GTFS Regional
 URL = "https://opendata.samtrafiken.se/gtfs/vt/vt.zip?key={key}"
 MODE_WORD = {"tram": "Spårvagn", "bus": "Buss", "ferry": "Färja", "train": "Tåg"}
 MAX_SHAPES = 6        # högst så många olika sträckningar per linje
