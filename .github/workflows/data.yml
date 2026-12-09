@@ -41,6 +41,7 @@ jobs:
             python3 scripts/fetch_transit.py --refresh
           fi
       - name: Service
+        continue-on-error: true   # Overpass är ibland nere; kollektivtrafiken ska sparas ändå
         run: python3 scripts/fetch_poi.py --refresh
       - name: Committa
         run: |
