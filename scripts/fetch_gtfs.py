@@ -7,7 +7,8 @@ OpenStreetMap där vissa linjer bara är delvis inlagda.
 
 Körs:  TRAFIKLAB_KEY=... python3 scripts/fetch_gtfs.py
   eller python3 scripts/fetch_gtfs.py --zip vt.zip   (redan nedladdad fil)
-Nyckel: gratis på trafiklab.se (API "GTFS Regional", statisk data).
+Nyckel: gratis på trafiklab.se, API "GTFS Regional Static" (inte Realtime;
+varje API har sin egen nyckel).
 Data © Västtrafik/Samtrafiken, CC0.
 """
 import csv
