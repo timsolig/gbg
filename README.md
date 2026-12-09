@@ -40,3 +40,7 @@ python3 scripts/fetch_transit.py --refresh
 Hämtar linjer och hållplatser från OpenStreetMap (Overpass API) och skriver `data/lines.geojson` och `data/stops.geojson`.
 
 Data © OpenStreetMap-bidragsgivare (ODbL).
+
+**Komplett kollektivtrafik från Västtrafik:** OpenStreetMap saknar vissa linjer och hållplatser.
+Lägg en gratis nyckel för Trafiklab *GTFS Regional* (statisk) som repo-secret `TRAFIKLAB_KEY`,
+så använder workflowen `scripts/fetch_gtfs.py` med Västtrafiks egna tidtabelldata i stället.
