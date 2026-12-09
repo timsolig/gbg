@@ -144,11 +144,20 @@ def main():
         if r["shape_id"] in need_shapes:
             shapes[r["shape_id"]].append((int(r["shape_pt_sequence"]), float(r["shape_pt_lon"]), float(r["shape_pt_lat"])))
 
+    # GTFS saknar ofta linjefärger: ta dem från data/line_colours.json (från OSM)
+    try:
+        with open(os.path.join(OUT_DIR, "line_colours.json")) as f:
+            known_colours = json.load(f)
+    except OSError:
+        known_colours = {}
+
     stop_out = {}  # station id -> {name, lat, lon, lines, modes}
     features = []
     for (mode, ref), picks in sorted(chosen.items()):
         L = lines[(mode, ref)]
         line_id = f"{mode}-{ref}"
+        if not L["colour"] and line_id in known_colours:
+            L["colour"], L["text"] = known_colours[line_id]
         polys, seen = [], set()
         for sh, st in picks:
             if sh and shapes.get(sh):
