@@ -16,6 +16,7 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from collections import Counter, defaultdict
@@ -52,14 +53,20 @@ def rows(z, name):
 def download():
     if "--zip" in sys.argv:
         return sys.argv[sys.argv.index("--zip") + 1]
-    key = os.environ.get("TRAFIKLAB_KEY")
+    key = (os.environ.get("TRAFIKLAB_KEY") or "").strip()
     if not key:
         sys.exit("TRAFIKLAB_KEY saknas")
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".vt_gtfs.zip")
     req = urllib.request.Request(URL.format(key=key), headers={"Accept-Encoding": "gzip"})
-    with urllib.request.urlopen(req, timeout=600) as r, open(path, "wb") as f:
-        while chunk := r.read(1 << 20):
-            f.write(chunk)
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r, open(path, "wb") as f:
+            while chunk := r.read(1 << 20):
+                f.write(chunk)
+    except urllib.error.HTTPError as e:
+        hint = {401: "nyckeln saknas eller är felaktig",
+                403: "nyckeln gäller inte GTFS Regional Static (fel API i Trafiklab-projektet) eller är inte aktiv än",
+                429: "för många anrop, kvoten är slut för i dag"}.get(e.code, "")
+        sys.exit(f"Trafiklab svarade HTTP {e.code}: {hint}")
     print(f"Hämtade {os.path.getsize(path) // 1_000_000} MB")
     return path
 
