@@ -11,6 +11,7 @@ on:
     paths:
       - scripts/fetch_transit.py
       - scripts/fetch_gtfs.py
+      - .github/workflows/data.yml
       - scripts/fetch_poi.py
       - scripts/overpass.py
 
