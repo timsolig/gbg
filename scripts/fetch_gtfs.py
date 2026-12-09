@@ -28,6 +28,7 @@ from fetch_transit import QUERY_BBOX, CLIP_BBOX, OUT_DIR, in_bbox, simplify, cli
 # Västtrafiks flöde heter "vt" i GTFS Regional
 URL = "https://opendata.samtrafiken.se/gtfs/vt/vt.zip?key={key}"
 MODE_WORD = {"tram": "Spårvagn", "bus": "Buss", "ferry": "Färja", "train": "Tåg"}
+GENERIC = {"BUSS", "TÅG", "TAG", "FÄRJA", "SPÅRVAGN", "ERSÄTTNINGSBUSS"}
 MAX_SHAPES = 6        # högst så många olika sträckningar per linje
 MIN_SHARE = 0.03      # sträckningar med färre turer än så ignoreras
 
@@ -103,7 +104,10 @@ def main():
     for tid, lst in seq.items():
         route_id, shape_id, _ = trips[tid]
         lst.sort()
-        variants[route_id][(shape_id, tuple(s for _, s in lst))] += 1
+        st = tuple(s for _, s in lst)
+        # Samma linjenummer finns i flera orter: bara turer som går i Göteborgsområdet
+        if sum(1 for x in st if x in stops and in_bbox(stops[x][1], stops[x][2], QUERY_BBOX)) >= 2:
+            variants[route_id][(shape_id, st)] += 1
     del seq
 
     # Linjer grupperas på (trafikslag, linjenummer)
@@ -112,6 +116,8 @@ def main():
         r = routes[route_id]
         mode = mode_of(r.get("route_type"))
         ref = (r.get("route_short_name") or r.get("route_long_name") or route_id).strip()
+        if ref.upper() in GENERIC:   # ersättningstrafik m.m. utan riktigt linjenummer
+            continue
         L = lines[(mode, ref)]
         L["variants"].update(var)
         if r.get("route_color") and not L["colour"]:
@@ -176,7 +182,7 @@ def main():
                 names.append(name)
         main_stops = picks[0][1]
         termini = [stops[main_stops[0]][0], stops[main_stops[-1]][0]] if main_stops else []
-        long_name = sorted(L["long"], key=len)[0] if L["long"] else " – ".join(termini)
+        long_name = " – ".join(termini) if termini else (sorted(L["long"], key=len)[0] if L["long"] else "")
         features.append({
             "type": "Feature",
             "properties": {
